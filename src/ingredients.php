@@ -438,7 +438,7 @@ function save_recipe_ingredients(int $recipeId, string $text): int
 function build_shopping_list(int $householdId, DateTimeImmutable $monday, int $defaultServings): array
 {
     $meals = db_all(
-        'SELECT m.id, m.recipe_id, m.label, m.servings, r.name AS recipe_name, r.servings AS recipe_servings
+        'SELECT m.id, m.recipe_id, m.label, m.meal_date, m.servings, r.name AS recipe_name, r.servings AS recipe_servings
            FROM meals m LEFT JOIN recipes r ON r.id = m.recipe_id
           WHERE m.household_id = ? AND m.meal_date BETWEEN ? AND ?
           ORDER BY m.meal_date, m.slot',
@@ -457,13 +457,14 @@ function build_shopping_list(int $householdId, DateTimeImmutable $monday, int $d
     $missing = [];
     $free = [];
     foreach ($meals as $m) {
+        $when = fmt_day_short(parse_date($m['meal_date']));
         if (!$m['recipe_id']) {
-            $free[] = (string) $m['label'];
+            $free[] = $m['label'] . ' (' . $when . ')';
             continue;
         }
         $ings = $ingByRecipe[$m['recipe_id']] ?? [];
         if (!$ings) {
-            $missing[$m['recipe_name']] = $m['recipe_name'];
+            $missing[$m['recipe_name']][$m['meal_date']] = $when;
             continue;
         }
         $factor = ((int) ($m['servings'] ?: $defaultServings)) / max(1, (int) $m['recipe_servings']);
@@ -481,7 +482,7 @@ function build_shopping_list(int $householdId, DateTimeImmutable $monday, int $d
             if ($qty !== null) {
                 $items[$key]['qty'] = ($items[$key]['qty'] ?? 0) + $qty;
             }
-            $items[$key]['from'][$m['recipe_name']] = true;
+            $items[$key]['from'][$m['recipe_name']][$m['meal_date']] = true;      // quel plat, quel jour
         }
     }
 
@@ -493,6 +494,7 @@ function build_shopping_list(int $householdId, DateTimeImmutable $monday, int $d
     $groups = [];
     foreach ($items as $it) {
         [$it['qty'], $it['unit']] = from_base_unit($it['qty'], $it['unit']);
+        $it['sources'] = shopping_sources($it['from']);
         $it['from'] = array_keys($it['from']);
         $it['checked'] = isset($checked[$it['key']]);
         $groups[$it['aisle']][] = $it;
@@ -500,7 +502,7 @@ function build_shopping_list(int $householdId, DateTimeImmutable $monday, int $d
     foreach (db_all('SELECT * FROM shopping_extras WHERE household_id = ? AND week_start = ? ORDER BY id', [$householdId, ymd($monday)]) as $x) {
         $aisle = in_array($x['aisle'], AISLES, true) ? $x['aisle'] : 'Autre';
         $groups[$aisle][] = ['key' => 'x' . $x['id'], 'name' => $x['name'], 'unit' => null, 'qty' => null, 'qty_text' => $x['quantity'],
-                             'aisle' => $aisle, 'from' => [], 'checked' => (bool) $x['checked'], 'extra_id' => (int) $x['id']];
+                             'aisle' => $aisle, 'from' => [], 'sources' => [], 'checked' => (bool) $x['checked'], 'extra_id' => (int) $x['id']];
     }
 
     $ordered = [];
@@ -516,7 +518,50 @@ function build_shopping_list(int $householdId, DateTimeImmutable $monday, int $d
         }
         $ordered[$a] = $groups[$a];
     }
-    return ['groups' => $ordered, 'missing' => array_values($missing), 'free' => $free, 'total' => $total, 'done' => $done];
+    $missingText = [];
+    foreach ($missing as $name => $dates) {
+        $missingText[] = $name . ' (' . implode(', ', $dates) . ')';
+    }
+    return [
+        'household' => (string) db_val('SELECT name FROM households WHERE id = ?', [$householdId]),
+        'groups' => $ordered, 'missing' => $missingText, 'free' => $free, 'total' => $total, 'done' => $done,
+    ];
+}
+
+/**
+ * D'où vient un article ajouté automatiquement : pour chaque plat, les jours où il est au menu.
+ * @param array<string, array<string, true>> $from nom du plat → dates (AAAA-MM-JJ)
+ * @return array[] [['name' => plat, 'dates' => [AAAA-MM-JJ, …], 'labels' => ['mar. 10 nov.', …]], …] dans l'ordre du calendrier
+ */
+function shopping_sources(array $from): array
+{
+    $out = [];
+    foreach ($from as $name => $dates) {
+        $dates = array_keys($dates);
+        sort($dates);
+        $out[] = [
+            'name' => (string) $name, 'dates' => $dates,
+            'labels' => array_map(fn($d) => fmt_day_short(parse_date($d)), $dates),
+        ];
+    }
+    usort($out, fn($a, $b) => [$a['dates'][0], $a['name']] <=> [$b['dates'][0], $b['name']]);
+    return $out;
+}
+
+/** « Pâtes carbonara (mar. 10 nov.), Gratin (jeu. 12 nov., sam. 14 nov.) » */
+function item_sources_text(array $it): string
+{
+    return implode(', ', array_map(fn($s) => $s['name'] . ' (' . implode(', ', $s['labels']) . ')', $it['sources'] ?? []));
+}
+
+/** Même chose en HTML (échappé) : un bloc par plat, avec ses jours. */
+function item_sources_html(array $it): string
+{
+    $html = '';
+    foreach ($it['sources'] ?? [] as $s) {
+        $html .= '<span class="src"><span class="src__name">' . e($s['name']) . '</span> <span class="src__date">' . e(implode(', ', $s['labels'])) . '</span></span>';
+    }
+    return $html;
 }
 
 /** kg → g, l/cl/dl → ml pour pouvoir additionner. */
@@ -565,7 +610,8 @@ function shopping_list_text(array $list, string $title): string
         $out[] = strtoupper_fr($aisle);
         foreach ($items as $it) {
             $q = item_quantity_text($it);
-            $out[] = ($it['checked'] ? '[x] ' : '[ ] ') . ($q !== '' ? $q . ' ' : '') . $it['name'];
+            $why = item_sources_text($it);
+            $out[] = ($it['checked'] ? '[x] ' : '[ ] ') . ($q !== '' ? $q . ' ' : '') . $it['name'] . ($why !== '' ? ' — ' . $why : '');
         }
         $out[] = '';
     }

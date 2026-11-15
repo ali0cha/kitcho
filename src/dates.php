@@ -54,6 +54,12 @@ function fmt_day(DateTimeImmutable $d): string
     return ucfirst(day_name($d)) . ' ' . $d->format('j') . ' ' . month_name($d);
 }
 
+/** Jour court : « mar. 10 nov. ». */
+function fmt_day_short(DateTimeImmutable $d): string
+{
+    return mb_substr(day_name($d), 0, 3) . '. ' . $d->format('j') . ' ' . month_abbr($d);
+}
+
 function fmt_week_range(DateTimeImmutable $monday): string
 {
     $end = $monday->modify('+6 days');

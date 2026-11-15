@@ -10,7 +10,7 @@ $complete = $total > 0 && $done === $total;
 <div class="page-head k-noprint">
     <div>
         <h1 class="page-title">Courses</h1>
-        <p class="k-muted">Semaine du <?= e(fmt_week_range($monday)) ?></p>
+        <p class="k-muted">Semaine du <?= e(fmt_week_range($monday)) ?> · <span class="shop-household"><?= icon('home', 'sm') ?><?= e($list['household']) ?></span></p>
     </div>
     <div class="page-head__actions">
         <a class="k-iconbtn k-iconbtn--tint" href="<?= e(url('/shopping', ['d' => ymd($prev)])) ?>" aria-label="Semaine précédente"><?= icon('left') ?></a>
@@ -123,7 +123,7 @@ $complete = $total > 0 && $done === $total;
                         <span class="k-box"><?= icon('check') ?></span>
                         <span class="k-row__body" id="<?= e($id) ?>-t">
                             <span class="k-row__line"><?php if ($q !== ''): ?><b class="k-qty"><?= e($q) ?></b><?php endif; ?><?= e($it['name']) ?></span>
-                            <?php if ($it['from']): ?><span class="k-meta"><?= e(implode(', ', $it['from'])) ?></span><?php endif; ?>
+                            <?php if ($it['sources']): ?><span class="k-meta k-row__src"><?= item_sources_html($it) ?></span><?php endif; ?>
                         </span>
                         <?php if ($it['extra_id']): ?>
                             <button type="button" class="k-iconbtn row-del k-noprint" data-extra-del="<?= (int) $it['extra_id'] ?>" aria-label="Supprimer <?= e($it['name']) ?>"><?= icon('trash') ?></button>

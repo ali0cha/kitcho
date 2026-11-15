@@ -41,7 +41,7 @@
                 <ul class="plain share-list">
                     <?php foreach ($items as $it): $q = item_quantity_text($it); ?>
                         <li class="<?= $it['checked'] ? 'is-checked' : '' ?>"><span class="k-box k-box--sm<?= $it['checked'] ? ' is-on' : '' ?>"><?= icon('check') ?></span>
-                            <span><?php if ($q !== ''): ?><b class="k-qty"><?= e($q) ?></b><?php endif; ?><?= e($it['name']) ?></span></li>
+                            <span><?php if ($q !== ''): ?><b class="k-qty"><?= e($q) ?></b><?php endif; ?><?= e($it['name']) ?><?php if ($it['sources']): ?><br><span class="k-meta k-row__src"><?= item_sources_html($it) ?></span><?php endif; ?></span></li>
                     <?php endforeach; ?>
                 </ul>
             <?php endforeach; if (!$list['total']): ?><p class="k-muted">Aucun article.</p><?php endif; ?>

@@ -117,6 +117,12 @@ body { margin: 0; min-height: 100vh; }
 .ob-steps li.is-done b { color: var(--muted); }
 @media (max-width: 420px) { .ob-next { flex-direction: column; } }
 
+/* ---------- Provenance des articles de la liste de courses ---------- */
+.k-row__src { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.src__date { font-weight: 600; white-space: nowrap; }
+.src__date::before { content: "· "; font-weight: 400; }
+.shop-household { display: inline-flex; align-items: center; gap: 4px; }
+
 /* ---------- Saison ---------- */
 .filters__season { display: inline-flex; align-items: center; gap: 6px; flex: 1 0 100%; margin: 2px 0 0; }
 .k-badge--season { background: var(--basil-soft, var(--brand-soft)); color: var(--basil-ink, var(--brand-ink)); display: inline-flex; align-items: center; gap: 4px; }

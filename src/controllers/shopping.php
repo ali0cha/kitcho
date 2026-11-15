@@ -7,7 +7,7 @@ function shopping_index(): void
     onboarding_mark((int) current_user()['id'], 'shopping');   // étape « Ouvrez la liste de courses » des premiers pas
     $monday = requested_week();
     $list = build_shopping_list((int) $hh['id'], $monday, (int) $hh['default_servings']);
-    $title = 'Courses — semaine du ' . $monday->format('j') . ' ' . month_name($monday);
+    $title = 'Courses — ' . $hh['name'] . ' — semaine du ' . $monday->format('j') . ' ' . month_name($monday);
     render('shopping/index', [
         'title' => $title, 'monday' => $monday, 'list' => $list,
         'text'  => shopping_list_text($list, $title),
