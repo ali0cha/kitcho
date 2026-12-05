@@ -244,6 +244,28 @@ function banner_variant(string $type): array
 }
 
 /** Logo : cocotte cochée + mot-symbole. */
+/**
+ * Thème de l'appareil (« auto », « clair » ou « sombre »), mémorisé dans localStorage et appliqué avant le premier affichage.
+ * Expose window.kitchoTheme.get() / .set('auto'|'light'|'dark'), utilisé par la page Mon profil.
+ */
+function theme_boot(): string
+{
+    return '<script>' . <<<'JS'
+(function(){var K='kitcho.theme',d=document.documentElement,M=[].slice.call(document.querySelectorAll('meta[name=theme-color]'));
+M.forEach(function(m){m.setAttribute('data-media',m.getAttribute('media')||'');m.setAttribute('data-color',m.getAttribute('content'));});
+function get(){try{var t=localStorage.getItem(K);return t==='light'||t==='dark'?t:'auto';}catch(e){return 'auto';}}
+function apply(t){
+ if(t==='auto'){d.removeAttribute('data-theme');M.forEach(function(m){m.setAttribute('media',m.getAttribute('data-media'));m.setAttribute('content',m.getAttribute('data-color'));});return;}
+ var c=null;M.forEach(function(m){if(m.getAttribute('data-media').indexOf(t)>-1)c=m.getAttribute('content');});
+ d.setAttribute('data-theme',t);
+ M.forEach(function(m){if(c)m.setAttribute('content',c);m.removeAttribute('media');});
+}
+function set(t){try{if(t==='auto')localStorage.removeItem(K);else localStorage.setItem(K,t);}catch(e){}apply(t);}
+window.kitchoTheme={get:get,set:set};apply(get());
+})();
+JS . '</script>';
+}
+
 function logo(bool $withText = true): string
 {
     return '<a class="k-logo" href="' . e(url('/')) . '" aria-label="' . e(config('app.name', 'Kitcho')) . ' — accueil">'

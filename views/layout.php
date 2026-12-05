@@ -26,6 +26,7 @@ if ($flashList) {
     <meta name="theme-color" content="#FFFDF8" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#211915" media="(prefers-color-scheme: dark)">
     <meta name="robots" content="noindex, nofollow">
+    <?= theme_boot() ?>
     <title><?= e(($title ?? '') !== '' ? $title . ' · ' : '') ?><?= e($app) ?></title>
     <link rel="icon" href="<?= e(asset('favicon.svg')) ?>" type="image/svg+xml">
     <link rel="manifest" href="<?= e(url('/manifest.webmanifest')) ?>">

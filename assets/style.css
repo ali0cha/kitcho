@@ -457,3 +457,6 @@ a.k-meal__name:hover { text-decoration: underline; }
     .k-aisle { margin-bottom: 8px; }
     body.k-app { padding-bottom: 0; }
 }
+
+/* Mon profil : choix du thème */
+.theme-choice{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
