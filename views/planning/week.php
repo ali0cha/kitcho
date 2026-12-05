@@ -63,6 +63,8 @@ $todayStr = ymd(today());
     </div>
 </details>
 
+<?php if (!empty($idea)) { require ROOT . '/views/partials/leftover_idea.php'; } ?>
+
 <datalist id="recipe-list">
     <?php foreach ($recipes as $r): ?><option value="<?= e($r['name']) ?>"></option><?php endforeach; ?>
 </datalist>

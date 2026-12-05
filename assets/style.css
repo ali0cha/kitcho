@@ -457,3 +457,11 @@ a.k-meal__name:hover { text-decoration: underline; }
     .k-aisle { margin-bottom: 8px; }
     body.k-app { padding-bottom: 0; }
 }
+
+/* ---------- Idée anti-gaspi (page Semaine) ---------- */
+.idea-card { border-left: 4px solid var(--basil); }
+.idea-card__kicker { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; color: var(--basil-ink); font-weight: 600; }
+.idea-card__title { margin: 0 0 6px; }
+.idea-card__title a { color: var(--text); text-decoration: none; }
+.idea-card__title a:hover { text-decoration: underline; }
+.idea-card__list { list-style: none; margin: 10px 0 14px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
