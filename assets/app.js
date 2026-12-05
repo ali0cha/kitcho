@@ -132,6 +132,15 @@
         window.addEventListener('appinstalled', function () { if (installBtn) installBtn.hidden = true; $('[data-pwa-status]', installCard).hidden = false; });
     }
 
+    // ------------------------------------------------------------------ semaine : « Ajouter un repas » s'ouvre au toucher, le champ est prêt à écrire
+    document.addEventListener('toggle', function (e) {
+        var d = e.target;
+        if (d.classList && d.classList.contains('k-addmeal') && d.open) {
+            var input = d.querySelector('input[name="label"]');
+            if (input) input.focus();
+        }
+    }, true);
+
     // ------------------------------------------------------------------ semaine : jours écoulés repliés
 
     function openForHash(hash) {

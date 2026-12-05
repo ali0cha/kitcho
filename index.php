@@ -62,6 +62,8 @@ $routes = [
     ['POST', '#^/week/generate$#',                'week_generate'],
     ['POST', '#^/week/copy$#',                    'week_copy'],
     ['POST', '#^/week/clear$#',                   'week_clear'],
+    ['POST', '#^/week/leftovers/add$#',           'leftover_idea_add'],
+    ['POST', '#^/week/leftovers/skip$#',          'leftover_idea_skip'],
 
     ['GET',  '#^/shopping$#',                     'shopping_index'],
     ['GET',  '#^/shopping/state$#',               'shopping_state'],

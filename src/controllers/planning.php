@@ -56,7 +56,13 @@ function planning_week(): void
         }
     }
 
+    // Idée anti-gaspi : une recette qui réutilise les restes d'au moins 2 repas de la semaine (cartes écartées : en session).
+    $idea = count($rows) >= 2
+        ? leftover_idea($hid, $monday, (int) $hh['default_servings'], array_map('intval', $_SESSION['leftover_skip'][ymd($monday)] ?? []))
+        : null;
+
     render('planning/week', [
+        'idea'     => $idea,
         'swap'     => $swap,
         'swapped'  => $swapped,
         'onboarding' => onboarding_card($hh, current_user()),
@@ -407,4 +413,38 @@ function calendar_feed_revoke(): void
     db_run('DELETE FROM calendar_feeds WHERE household_id = ?', [$hh['id']]);
     flash('success', "Abonnement désactivé : les calendriers déjà abonnés ne recevront plus de mises à jour.");
     feed_back();
+}
+
+/** Ajoute au planning la recette proposée par l'idée anti-gaspi. */
+function leftover_idea_add(): void
+{
+    $hh = require_household();
+    require_post();
+    $monday = monday_of(parse_date(input_str('d')) ?? today());
+    $date = parse_date(input_str('date'));
+    if (!$date || ymd(monday_of($date)) !== ymd($monday)) {
+        flash('error', 'Choisissez un jour de cette semaine.');
+        redirect_week($monday);
+    }
+    $recipe = load_recipe(input_int('recipe_id', 0) ?? 0, (int) $hh['id']);
+    $slot = isset(SLOTS[input_str('slot')]) ? input_str('slot') : 'dinner';
+    db_insert('meals', [
+        'household_id' => $hh['id'], 'meal_date' => ymd($date), 'slot' => $slot,
+        'recipe_id' => $recipe['id'], 'created_by' => current_user()['id'],
+    ]);
+    flash('success', '« ' . $recipe['name'] . ' » ajouté ' . mb_strtolower(fmt_day($date)) . '.');
+    redirect_week($monday);
+}
+
+/** Écarte la recette proposée : la suivante prend sa place (ou la carte disparaît). Mémorisé pour la session, par semaine. */
+function leftover_idea_skip(): void
+{
+    require_household();
+    require_post();
+    $monday = monday_of(parse_date(input_str('d')) ?? today());
+    $id = input_int('recipe_id', 0);
+    if ($id) {
+        $_SESSION['leftover_skip'][ymd($monday)][] = $id;
+    }
+    redirect_week($monday);
 }
