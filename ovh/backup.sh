@@ -5,6 +5,7 @@
 #   user=kitcho
 #   password=LE-MOT-DE-PASSE
 set -eu
+umask 077
 DEST=/var/backups/kitcho
 mkdir -p "$DEST"
 OUT="$DEST/kitcho-$(date +%F).sql.gz"
