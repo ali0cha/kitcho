@@ -54,7 +54,7 @@ chmod -R g+rX .
 ovh/deploy.sh            # met à jour, crée/migre les tables et écrit le fichier VERSION
 ```
 
-`install.php` reste dans le dépôt mais la configuration ci-dessus le bloque (inutile de le supprimer).
+`install.php` reste dans le dépôt mais l’hôte virtuel de l’étape 4 le bloque (inutile de le supprimer).
 
 ## 4. Hôte virtuel
 
