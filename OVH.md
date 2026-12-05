@@ -1,8 +1,8 @@
 # Installer Kitcho directement sur un VPS (sans Docker)
 
-Kitcho tourne comme n'importe quelle application PHP : le serveur web du VPS (nginx ou Apache) sert le dossier du dépôt, la base est un MariaDB local. Les données du NAS sont reprises par un export SQL, et `https://kitcho.aliocha.xyz` pointe ensuite vers le VPS.
+Kitcho tourne comme n'importe quelle application PHP : le serveur web Apache du VPS sert le dossier du dépôt, la base est un MariaDB local. Les données du NAS sont reprises par un export SQL, et `https://kitcho.aliocha.xyz` pointe ensuite vers le VPS.
 
-Fichiers fournis dans [`ovh/`](ovh/) : [`kitcho.nginx.conf`](ovh/kitcho.nginx.conf) ou [`kitcho.apache.conf`](ovh/kitcho.apache.conf) (au choix), [`deploy.sh`](ovh/deploy.sh) (mise à jour), [`backup.sh`](ovh/backup.sh) (sauvegarde quotidienne).
+Fichiers fournis dans [`ovh/`](ovh/) : [`kitcho.apache.conf`](ovh/kitcho.apache.conf) (hôte virtuel), [`deploy.sh`](ovh/deploy.sh) (mise à jour), [`backup.sh`](ovh/backup.sh) (sauvegarde quotidienne).
 
 Les commandes supposent Debian/Ubuntu (Ubuntu 24.04 : PHP 8.3, MariaDB 10.11). Il faut **PHP ≥ 8.1** avec `pdo_mysql`, `mbstring`, `curl`, `dom` et `ctype`.
 
@@ -11,14 +11,14 @@ Les commandes supposent Debian/Ubuntu (Ubuntu 24.04 : PHP 8.3, MariaDB 10.11). I
 ```bash
 php -v                                    # ≥ 8.1
 php -m | grep -E "pdo_mysql|mbstring|curl|dom|ctype"
-nginx -v ; apache2 -v                     # lequel des deux tourne ?
+apache2 -v ; apachectl -M | grep -E "rewrite|headers|php|proxy_fcgi"
 mariadb --version
 ```
 
-Ce qui manque s'installe ainsi (adaptez à votre serveur web) :
+Ce qui manque s'installe ainsi (si PHP tourne déjà via PHP-FPM sur ce serveur, gardez-le et n'ajoutez que les extensions `php-*`) :
 
 ```bash
-sudo apt install git mariadb-server php-fpm php-mysql php-mbstring php-curl php-xml
+sudo apt install git mariadb-server libapache2-mod-php php-mysql php-mbstring php-curl php-xml
 ```
 
 Si plusieurs sites tournent déjà sur ce serveur, Kitcho n'y touche pas : il ajoute seulement un hôte virtuel.
@@ -54,20 +54,9 @@ chmod -R g+rX .
 ovh/deploy.sh            # met à jour, crée/migre les tables et écrit le fichier VERSION
 ```
 
-`install.php` reste dans le dépôt mais les deux configurations ci-dessous le bloquent (inutile de le supprimer).
+`install.php` reste dans le dépôt mais la configuration ci-dessus le bloque (inutile de le supprimer).
 
 ## 4. Hôte virtuel
-
-**nginx** :
-
-```bash
-sudo cp ovh/kitcho.nginx.conf /etc/nginx/sites-available/kitcho
-sudo ln -s /etc/nginx/sites-available/kitcho /etc/nginx/sites-enabled/kitcho
-ls /run/php/                                  # adaptez le nom du socket si ce n'est pas php8.3-fpm.sock
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-**Apache** :
 
 ```bash
 sudo cp ovh/kitcho.apache.conf /etc/apache2/sites-available/kitcho.conf
@@ -109,8 +98,8 @@ Les sessions ne sont pas transférées : chacun devra se reconnecter une fois.
 4. Dès que le DNS répond, obtenez le certificat :
 
 ```bash
-sudo apt install certbot python3-certbot-nginx     # ou python3-certbot-apache
-sudo certbot --nginx -d kitcho.aliocha.xyz          # ou : sudo certbot --apache -d kitcho.aliocha.xyz
+sudo apt install certbot python3-certbot-apache
+sudo certbot --apache -d kitcho.aliocha.xyz
 ```
 
 Certbot ajoute le HTTPS, la redirection depuis le HTTP et le renouvellement automatique. Kitcho détecte seul le HTTPS (cookie `Secure`, en-tête HSTS) : rien à régler. Le NAS ayant envoyé un HSTS d'un an, les navigateurs refusent le HTTP simple : le site est donc inaccessible entre la bascule du DNS et l'obtention du certificat. C'est l'affaire de quelques minutes, d'où l'intérêt de lancer `certbot` tout de suite.
@@ -142,8 +131,7 @@ Les exports vont dans `/var/backups/kitcho` (14 jours). Copiez-les régulièreme
 ## Commandes utiles
 
 ```bash
-sudo tail -f /var/log/nginx/error.log             # ou /var/log/apache2/error.log
-sudo journalctl -u php8.3-fpm -n 50
+sudo tail -f /var/log/apache2/error.log
 cd /var/www/kitcho && php bin/reset_password.php votre@email
 cd /var/www/kitcho && php bin/enrich_recipes.php 1 --dry-run
 ```

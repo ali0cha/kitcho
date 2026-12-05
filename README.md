@@ -60,7 +60,7 @@ Voir [TRUENAS.md](TRUENAS.md) : l'image est publiée automatiquement par GitHub 
 
 ## Installation sur un VPS (sans Docker)
 
-Voir [OVH.md](OVH.md) : nginx ou Apache + PHP + MariaDB, reprise des données d'une autre installation, HTTPS avec Certbot, mise à jour par `ovh/deploy.sh` et sauvegardes.
+Voir [OVH.md](OVH.md) : Apache + PHP + MariaDB, reprise des données d'une autre installation, HTTPS avec Certbot, mise à jour par `ovh/deploy.sh` et sauvegardes.
 
 ## Installation avec Docker Compose
 
