@@ -4,7 +4,7 @@ Kitcho tourne comme n'importe quelle application PHP : le serveur web Apache du 
 
 Fichiers fournis dans [`ovh/`](ovh/) : [`kitcho.apache.conf`](ovh/kitcho.apache.conf) (hôte virtuel), [`deploy.sh`](ovh/deploy.sh) (mise à jour), [`backup.sh`](ovh/backup.sh) (sauvegarde quotidienne).
 
-Les commandes supposent Debian/Ubuntu (Ubuntu 24.04 : PHP 8.3, MariaDB 10.11). Il faut **PHP ≥ 8.1** avec `pdo_mysql`, `mbstring`, `curl`, `dom` et `ctype`.
+Les commandes supposent Debian/Ubuntu (Ubuntu 24.04 : PHP 8.3, MariaDB 10.11 ou MySQL 8). Kitcho fonctionne avec l'un comme avec l'autre. Il faut **PHP ≥ 8.1** avec `pdo_mysql`, `mbstring`, `curl`, `dom` et `ctype`.
 
 ## 1. Vérifier ce qui est déjà installé
 
@@ -26,9 +26,9 @@ Si plusieurs sites tournent déjà sur ce serveur, Kitcho n'y touche pas : il aj
 ## 2. Base de données
 
 ```bash
-sudo mariadb <<'SQL'
+sudo mysql <<'SQL'      # ou : sudo mysql -u root -p  si root a un mot de passe
 CREATE DATABASE kitcho CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'kitcho'@'localhost' IDENTIFIED BY 'MOT-DE-PASSE-A-CHOISIR';
+CREATE USER 'kitcho'@'localhost' IDENTIFIED BY 'MOT-DE-PASSE-A-CHOISIR';   -- MySQL 8 impose souvent majuscules, minuscules, chiffre et symbole
 GRANT ALL ON kitcho.* TO 'kitcho'@'localhost';
 SQL
 ```
@@ -122,6 +122,7 @@ Le script récupère le code (`git pull --ff-only`), met la base à jour (`bin/m
 ## 8. Sauvegardes
 
 ```bash
+printf '[client]\nuser=kitcho\npassword=LE-MOT-DE-PASSE\n' | sudo tee /root/.kitcho-backup.cnf >/dev/null && sudo chmod 600 /root/.kitcho-backup.cnf
 sudo crontab -e      # puis ajouter :
 17 3 * * * /var/www/kitcho/ovh/backup.sh
 ```
