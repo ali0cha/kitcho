@@ -52,6 +52,15 @@
         </form>
     <?php endif; ?>
 </section>
+<section class="k-card k-card--pad" id="apparence">
+    <h2>Apparence</h2>
+    <p class="k-muted">Thème clair ou sombre. « Automatique » suit le réglage de votre appareil. Ce choix est propre à cet appareil.</p>
+    <div class="theme-choice" role="group" aria-label="Thème">
+        <button type="button" class="k-pill" data-theme-set="auto" aria-pressed="false">Automatique</button>
+        <button type="button" class="k-pill" data-theme-set="light" aria-pressed="false">Clair</button>
+        <button type="button" class="k-pill" data-theme-set="dark" aria-pressed="false">Sombre</button>
+    </div>
+</section>
 <section class="k-card k-card--pad" data-pwa-card id="application">
     <h2>Application</h2>
     <p class="k-muted">Installez Kitcho sur votre téléphone ou votre ordinateur : icône sur l'écran d'accueil, plein écran, et dernières pages disponibles même sans réseau.</p>

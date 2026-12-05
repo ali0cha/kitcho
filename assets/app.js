@@ -97,6 +97,19 @@
         }
     } catch (err) { /* stockage indisponible */ }
 
+    // Apparence : thème clair / sombre / automatique (voir theme_boot() dans helpers.php)
+    var themeBtns = $$('[data-theme-set]');
+    if (themeBtns.length && window.kitchoTheme) {
+        var paintTheme = function () {
+            var cur = window.kitchoTheme.get();
+            themeBtns.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-theme-set') === cur ? 'true' : 'false'); });
+        };
+        themeBtns.forEach(function (b) {
+            b.addEventListener('click', function () { window.kitchoTheme.set(b.getAttribute('data-theme-set')); paintTheme(); });
+        });
+        paintTheme();
+    }
+
     var installCard = $('[data-pwa-card]');
     if (installCard) {
         var installed = window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
