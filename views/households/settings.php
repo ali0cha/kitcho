@@ -48,6 +48,24 @@
 <?php endif; ?>
 </div>
 
+<section class="k-card k-card--pad">
+    <h2>Sauvegarde et transfert</h2>
+    <p class="k-help">Un seul fichier avec <b>les recettes</b> (ingrédients, étapes), <b>les menus planifiés</b>, <b>les articles ajoutés à la liste de courses</b> et les réglages du foyer. Pratique pour garder une copie ou changer de serveur. Les comptes et mots de passe n'y sont pas : créez votre compte sur la nouvelle installation, importez, puis invitez les autres membres.</p>
+    <p><a class="k-btn k-btn--secondary" href="<?= e(url('/household/export')) ?>" download><?= icon('down') ?>Exporter les données du foyer</a></p>
+    <?php if ($isOwner): ?>
+    <form method="post" action="<?= e(url('/household/import')) ?>" enctype="multipart/form-data" class="stack">
+        <?= csrf_field() ?>
+        <div class="k-field"><label class="k-label" for="backup-file">Importer une sauvegarde (.json)</label>
+            <input class="k-input" id="backup-file" type="file" name="file" accept=".json,application/json" required></div>
+        <label class="k-check"><input type="checkbox" name="settings" value="1" checked>Reprendre aussi les réglages (portions par défaut, saison)</label>
+        <p class="k-help">Rien de ce qui existe déjà n'est modifié ni dupliqué : recettes de même nom, repas du même jour et du même moment, articles identiques sont laissés tels quels. Vous pouvez donc relancer l'import sans risque.</p>
+        <div><button class="k-btn k-btn--primary">Importer</button></div>
+    </form>
+    <?php else: ?>
+    <p class="k-help">L'import est réservé aux administrateurs du foyer.</p>
+    <?php endif; ?>
+</section>
+
 <?php if ($isOwner): ?>
 <section class="k-card k-card--pad">
     <h2>Inviter quelqu'un</h2>

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/src/bootstrap.php';
-foreach (['auth', 'households', 'recipes', 'planning', 'shopping', 'pwa', 'onboarding'] as $c) {
+foreach (['auth', 'households', 'recipes', 'planning', 'shopping', 'pwa', 'onboarding', 'backup'] as $c) {
     require SRC . '/controllers/' . $c . '.php';
 }
 
@@ -23,6 +23,8 @@ $routes = [
     ['POST', '#^/households/create$#',            'hh_create'],
     ['POST', '#^/households/switch$#',            'hh_switch'],
     ['GET',  '#^/household$#',                    'hh_settings'],
+    ['GET',  '#^/household/export$#',             'backup_export'],
+    ['POST', '#^/household/import$#',             'backup_import'],
     ['POST', '#^/household/update$#',             'hh_update'],
     ['POST', '#^/household/invite$#',             'hh_invite'],
     ['POST', '#^/household/invite/revoke$#',      'hh_invite_revoke'],

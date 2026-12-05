@@ -257,12 +257,10 @@ function recipes_import(): void
 
 // ---------------------------------------------------------------- export / import de fichier
 
-/** Télécharge toutes les recettes du foyer (avec leurs ingrédients) au format JSON. */
-function recipes_export(): void
+/** Recettes du foyer au format d'export Kitcho (avec ingrédients, étapes, visibilité publique et mois de saison choisis à la main). */
+function recipes_export_list(int $hid): array
 {
-    $hh = require_household();
-    $hid = (int) $hh['id'];
-    $recipes = db_all('SELECT id, name, category, url, notes, servings, prep_minutes, cook_minutes, total_minutes, favorite, auto_ok FROM recipes WHERE household_id = ? ORDER BY name', [$hid]);
+    $recipes = db_all('SELECT id, name, category, url, notes, servings, prep_minutes, cook_minutes, total_minutes, favorite, auto_ok, is_public, season_months FROM recipes WHERE household_id = ? ORDER BY name', [$hid]);
     $byRecipe = [];
     foreach (db_all(
         'SELECT i.recipe_id, i.name, i.quantity, i.unit, i.aisle FROM recipe_ingredients i
@@ -286,6 +284,8 @@ function recipes_export(): void
         $out[] = [
             'name' => $r['name'], 'category' => $r['category'], 'url' => $r['url'], 'notes' => $r['notes'],
             'servings' => (int) $r['servings'], 'favorite' => (bool) $r['favorite'], 'auto_ok' => (bool) $r['auto_ok'],
+            'is_public' => (bool) $r['is_public'],
+            'season_months' => $r['season_months'] !== null ? (int) $r['season_months'] : null,
             'prep_minutes' => $r['prep_minutes'] !== null ? (int) $r['prep_minutes'] : null,
             'cook_minutes' => $r['cook_minutes'] !== null ? (int) $r['cook_minutes'] : null,
             'total_minutes' => $r['total_minutes'] !== null ? (int) $r['total_minutes'] : null,
@@ -293,15 +293,27 @@ function recipes_export(): void
             'steps' => $stepsByRecipe[$r['id']] ?? [],
         ];
     }
-    $file = 'kitcho-recettes-' . date('Y-m-d') . '.json';
+    return $out;
+}
+
+/** Envoie un document JSON en téléchargement. */
+function download_json(string $file, array $document): never
+{
     header('Content-Type: application/json; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $file . '"');
     header('Cache-Control: no-store');
-    echo json_encode(
-        ['app' => 'kitcho', 'version' => 1, 'exported_at' => date('c'), 'recipes' => $out],
-        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT
-    );
+    echo json_encode($document, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     exit;
+}
+
+/** Télécharge toutes les recettes du foyer (avec leurs ingrédients) au format JSON. */
+function recipes_export(): void
+{
+    $hh = require_household();
+    download_json(
+        'kitcho-recettes-' . date('Y-m-d') . '.json',
+        ['app' => 'kitcho', 'version' => 1, 'exported_at' => date('c'), 'recipes' => recipes_export_list((int) $hh['id'])]
+    );
 }
 
 /** Insère des ingrédients déjà structurés (quantité, unité, rayon) ; retourne leur nombre. */
@@ -325,7 +337,91 @@ function insert_ingredients(int $recipeId, array $ingredients): int
 }
 
 /**
- * Importe un fichier d'export Kitcho. Les recettes déjà présentes (même nom) sont conservées telles quelles ;
+ * Fusionne une liste de recettes (format d'export Kitcho) dans le foyer $hh. Les recettes déjà présentes (même nom)
+ * ne sont jamais modifiées, sauf pour les compléter (ingrédients, étapes ou durées absents).
+ * À appeler dans une transaction. Retourne les compteurs et la table « nom normalisé → id » de toutes les recettes du foyer.
+ */
+function import_recipe_list(array $hh, array $list): array
+{
+    $hid = (int) $hh['id'];
+    $existing = [];
+    foreach (db_all(
+        'SELECT r.id, r.name, (SELECT COUNT(*) FROM recipe_ingredients i WHERE i.recipe_id = r.id) AS n,
+                (SELECT COUNT(*) FROM recipe_steps s WHERE s.recipe_id = r.id) AS s FROM recipes r WHERE r.household_id = ?',
+        [$hid]
+    ) as $r) {
+        $existing[norm_key($r['name'])] = ['id' => (int) $r['id'], 'n' => (int) $r['n'], 's' => (int) $r['s']];
+    }
+
+    $added = $completed = $skipped = $ingredients = $stepsAdded = 0;
+    foreach ($list as $r) {
+        if (!is_array($r) || !is_string($r['name'] ?? null) || trim($r['name']) === '') {
+            continue;
+        }
+        $name = mb_substr(trim($r['name']), 0, 200);
+        $key = norm_key($name);
+        $ings = is_array($r['ingredients'] ?? null) ? $r['ingredients'] : [];
+        $steps = sanitize_steps($r['steps'] ?? []);
+        if (isset($existing[$key])) {
+            // Recette déjà présente : jamais modifiée, sauf pour la compléter (ingrédients ou étapes absents).
+            $filled = false;
+            if ($existing[$key]['n'] === 0 && $ings && ($n = insert_ingredients($existing[$key]['id'], $ings)) > 0) {
+                $existing[$key]['n'] = $n;
+                $ingredients += $n;
+                $filled = true;
+            }
+            if ($existing[$key]['s'] === 0 && $steps) {
+                save_recipe_steps($existing[$key]['id'], $steps);
+                $existing[$key]['s'] = count($steps);
+                $stepsAdded += count(array_filter($steps, fn($x) => $x['kind'] === 'step'));
+                $filled = true;
+            }
+            if ($filled) {
+                db_run(
+                    'UPDATE recipes SET prep_minutes = COALESCE(prep_minutes, ?), cook_minutes = COALESCE(cook_minutes, ?), total_minutes = COALESCE(total_minutes, ?) WHERE id = ?',
+                    [minutes_value($r['prep_minutes'] ?? null), minutes_value($r['cook_minutes'] ?? null), minutes_value($r['total_minutes'] ?? null), $existing[$key]['id']]
+                );
+                $completed++;
+            } else {
+                $skipped++;
+            }
+            continue;
+        }
+        $cat = $r['category'] ?? '';
+        $season = $r['season_months'] ?? null;
+        $id = db_insert('recipes', [
+            'household_id' => $hid,
+            'name'         => $name,
+            'category'     => is_string($cat) && isset(CATEGORIES[$cat]) ? $cat : guess_category($name),
+            'url'          => is_string($r['url'] ?? null) ? mb_substr((string) safe_url($r['url']), 0, 500) ?: null : null,
+            'notes'        => is_string($r['notes'] ?? null) && trim($r['notes']) !== '' ? mb_substr($r['notes'], 0, 5000) : null,
+            'servings'     => max(1, min(30, (int) ($r['servings'] ?? $hh['default_servings']))),
+            'prep_minutes' => minutes_value($r['prep_minutes'] ?? null),
+            'cook_minutes' => minutes_value($r['cook_minutes'] ?? null),
+            'total_minutes' => minutes_value($r['total_minutes'] ?? null),
+            'favorite'     => !empty($r['favorite']) ? 1 : 0,
+            'auto_ok'      => !array_key_exists('auto_ok', $r) || !empty($r['auto_ok']) ? 1 : 0,
+            'is_public'    => !empty($r['is_public']) ? 1 : 0,
+            'season_months' => is_int($season) && $season >= 0 && $season <= 4095 ? $season : null,
+            'created_by'   => current_user()['id'],
+        ]);
+        $existing[$key] = ['id' => $id, 'n' => 0, 's' => count($steps)];
+        $existing[$key]['n'] = insert_ingredients($id, $ings);
+        $ingredients += $existing[$key]['n'];
+        if ($steps) {
+            save_recipe_steps($id, $steps);
+            $stepsAdded += count(array_filter($steps, fn($x) => $x['kind'] === 'step'));
+        }
+        $added++;
+    }
+    return [
+        'added' => $added, 'completed' => $completed, 'skipped' => $skipped, 'ingredients' => $ingredients, 'steps' => $stepsAdded,
+        'ids' => array_map(fn($e) => $e['id'], $existing),
+    ];
+}
+
+/**
+ * Importe un fichier d'export Kitcho (recettes seules). Les recettes déjà présentes (même nom) sont conservées telles quelles ;
  * si l'une d'elles n'a aucun ingrédient et que le fichier en fournit, ils lui sont ajoutés.
  */
 function recipes_import_file(): void
@@ -344,87 +440,20 @@ function recipes_import_file(): void
         redirect('/recipes');
     }
 
-    $hid = (int) $hh['id'];
-    $existing = [];
-    foreach (db_all(
-        'SELECT r.id, r.name, (SELECT COUNT(*) FROM recipe_ingredients i WHERE i.recipe_id = r.id) AS n,
-                (SELECT COUNT(*) FROM recipe_steps s WHERE s.recipe_id = r.id) AS s FROM recipes r WHERE r.household_id = ?',
-        [$hid]
-    ) as $r) {
-        $existing[norm_key($r['name'])] = ['id' => (int) $r['id'], 'n' => (int) $r['n'], 's' => (int) $r['s']];
-    }
-
-    $added = $completed = $skipped = $ingredients = $stepsAdded = 0;
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        foreach ($list as $r) {
-            if (!is_array($r) || !is_string($r['name'] ?? null) || trim($r['name']) === '') {
-                continue;
-            }
-            $name = mb_substr(trim($r['name']), 0, 200);
-            $key = norm_key($name);
-            $ings = is_array($r['ingredients'] ?? null) ? $r['ingredients'] : [];
-            $steps = sanitize_steps($r['steps'] ?? []);
-            if (isset($existing[$key])) {
-                // Recette déjà présente : jamais modifiée, sauf pour la compléter (ingrédients ou étapes absents).
-                $filled = false;
-                if ($existing[$key]['n'] === 0 && $ings && ($n = insert_ingredients($existing[$key]['id'], $ings)) > 0) {
-                    $existing[$key]['n'] = $n;
-                    $ingredients += $n;
-                    $filled = true;
-                }
-                if ($existing[$key]['s'] === 0 && $steps) {
-                    save_recipe_steps($existing[$key]['id'], $steps);
-                    $existing[$key]['s'] = count($steps);
-                    $stepsAdded += count(array_filter($steps, fn($x) => $x['kind'] === 'step'));
-                    $filled = true;
-                }
-                if ($filled) {
-                    db_run(
-                        'UPDATE recipes SET prep_minutes = COALESCE(prep_minutes, ?), cook_minutes = COALESCE(cook_minutes, ?), total_minutes = COALESCE(total_minutes, ?) WHERE id = ?',
-                        [minutes_value($r['prep_minutes'] ?? null), minutes_value($r['cook_minutes'] ?? null), minutes_value($r['total_minutes'] ?? null), $existing[$key]['id']]
-                    );
-                    $completed++;
-                } else {
-                    $skipped++;
-                }
-                continue;
-            }
-            $cat = $r['category'] ?? '';
-            $id = db_insert('recipes', [
-                'household_id' => $hid,
-                'name'         => $name,
-                'category'     => is_string($cat) && isset(CATEGORIES[$cat]) ? $cat : guess_category($name),
-                'url'          => is_string($r['url'] ?? null) ? mb_substr((string) safe_url($r['url']), 0, 500) ?: null : null,
-                'notes'        => is_string($r['notes'] ?? null) && trim($r['notes']) !== '' ? mb_substr($r['notes'], 0, 5000) : null,
-                'servings'     => max(1, min(30, (int) ($r['servings'] ?? $hh['default_servings']))),
-                'prep_minutes' => minutes_value($r['prep_minutes'] ?? null),
-                'cook_minutes' => minutes_value($r['cook_minutes'] ?? null),
-                'total_minutes' => minutes_value($r['total_minutes'] ?? null),
-                'favorite'     => !empty($r['favorite']) ? 1 : 0,
-                'auto_ok'      => !array_key_exists('auto_ok', $r) || !empty($r['auto_ok']) ? 1 : 0,
-                'created_by'   => current_user()['id'],
-            ]);
-            $existing[$key] = ['id' => $id, 'n' => 0, 's' => count($steps)];
-            $existing[$key]['n'] = insert_ingredients($id, $ings);
-            $ingredients += $existing[$key]['n'];
-            if ($steps) {
-                save_recipe_steps($id, $steps);
-                $stepsAdded += count(array_filter($steps, fn($x) => $x['kind'] === 'step'));
-            }
-            $added++;
-        }
+        $r = import_recipe_list($hh, $list);
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;
     }
-    flash('success', "Import terminé : $added " . plural($added, 'recette ajoutée', 'recettes ajoutées')
-        . ($completed ? ", $completed " . plural($completed, 'complétée', 'complétées') . ' avec leurs ingrédients ou étapes' : '')
-        . ", $ingredients " . plural($ingredients, 'ingrédient', 'ingrédients')
-        . ", $stepsAdded " . plural($stepsAdded, 'étape', 'étapes')
-        . ($skipped ? ", $skipped déjà " . plural($skipped, 'présente', 'présentes') . ' (inchangée' . ($skipped > 1 ? 's' : '') . ')' : '') . '.');
+    flash('success', "Import terminé : {$r['added']} " . plural($r['added'], 'recette ajoutée', 'recettes ajoutées')
+        . ($r['completed'] ? ", {$r['completed']} " . plural($r['completed'], 'complétée', 'complétées') . ' avec leurs ingrédients ou étapes' : '')
+        . ", {$r['ingredients']} " . plural($r['ingredients'], 'ingrédient', 'ingrédients')
+        . ", {$r['steps']} " . plural($r['steps'], 'étape', 'étapes')
+        . ($r['skipped'] ? ", {$r['skipped']} déjà " . plural($r['skipped'], 'présente', 'présentes') . ' (inchangée' . ($r['skipped'] > 1 ? 's' : '') . ')' : '') . '.');
     redirect('/recipes');
 }
 

@@ -64,7 +64,7 @@ const STATIC = 'kitcho-static-' + CFG.version;
 const PAGES = 'kitcho-pages';
 const MAX_PAGES = 60;
 const NEVER_CACHE = ['/login', '/register', '/logout', '/join/', '/s/', '/offline'];
-const BYPASS = ['/shopping/state', '/recipes/export', '/sw.js', '/manifest.webmanifest', '/version'];
+const BYPASS = ['/shopping/state', '/recipes/export', '/household/export', '/sw.js', '/manifest.webmanifest', '/version'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(STATIC).then((c) => c.addAll(CFG.precache)).then(() => self.skipWaiting()));

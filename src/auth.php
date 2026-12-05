@@ -22,7 +22,7 @@ function current_user(): ?array
 function is_data_path(string $uri): bool
 {
     $path = (string) parse_url($uri, PHP_URL_PATH);
-    return (bool) preg_match('#/(shopping/state|recipes/export)$#', $path);
+    return (bool) preg_match('#/(shopping/state|recipes/export|household/export)$#', $path);
 }
 
 function require_login(): array
