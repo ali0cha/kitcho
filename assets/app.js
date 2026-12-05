@@ -278,6 +278,7 @@
         total: $('[data-total]', shop),
         fill: $('[data-progress-fill]', shop),
         offline: $('[data-offline]', shop),
+        servererr: $('[data-servererr]', shop),
         expired: $('[data-expired]', shop),
         changed: $('[data-changed]', shop),
         allDone: $('[data-alldone]', shop)
@@ -322,6 +323,7 @@
 
     function setOffline(on) { if (el.offline) el.offline.hidden = !on; }
     function setExpired(on) { if (el.expired) el.expired.hidden = !on; }
+    function setServerErr(on) { if (el.servererr) el.servererr.hidden = !on; }
 
     function send(key, value) {
         var body = new URLSearchParams({ _csrf: csrf, d: week, key: key, checked: value });
@@ -329,7 +331,7 @@
             method: 'POST', body: body, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' }
         }).then(function (r) {
             if (r.status === 401) { var e = new Error('auth'); e.auth = true; throw e; }
-            if (!r.ok) throw new Error('http ' + r.status);
+            if (!r.ok) { var h = new Error('http ' + r.status); h.http = r.status; throw h; }
             return r;
         });
     }
@@ -337,18 +339,22 @@
     // Envoie les coches en attente ; en cas d'échec réseau on garde tout et on réessaiera.
     function flush() {
         var keys = Object.keys(pending);
-        if (syncing || !keys.length) { if (!keys.length) setOffline(false); return; }
+        if (syncing || !keys.length) { if (!keys.length) { setOffline(false); setServerErr(false); } return; }
         syncing = true;
         var key = keys[0], value = pending[key];
         send(key, value).then(function () {
             setExpired(false);
+            setServerErr(false);
             if (pending[key] === value) delete pending[key];
             save(storeKey, pending);
             syncing = false;
             flush();
         }).catch(function (err) {
             syncing = false;
-            if (err && err.auth) { setOffline(false); setExpired(true); } else { setOffline(true); }
+            // « Hors connexion » seulement si le réseau a vraiment échoué ; une réponse du serveur est une autre panne.
+            if (err && err.auth) { setOffline(false); setServerErr(false); setExpired(true); }
+            else if (err && err.http) { setOffline(false); setServerErr(true); }
+            else { setOffline(true); setServerErr(false); }
         });
     }
 
