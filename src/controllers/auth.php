@@ -137,11 +137,20 @@ function auth_profile(): void
                 session_regenerate_id(true);
                 flash('success', 'Mot de passe modifié.');
             }
+        } elseif ($action === 'device_revoke') {
+            $ok = device_revoke((int) $user['id'], (int) input_int('id', 0));
+            flash($ok ? 'success' : 'error', $ok ? 'Appareil déconnecté.' : "Cet appareil n'est plus connecté (ou c'est celui que vous utilisez).");
+        } elseif ($action === 'devices_revoke_others') {
+            $n = devices_revoke_others((int) $user['id']);
+            flash('success', $n ? "$n " . plural($n, 'autre appareil déconnecté', 'autres appareils déconnectés') . '.' : 'Aucun autre appareil connecté.');
         }
-        redirect('/profile');
+        redirect('/profile#appareils');
     }
     $row = db_one('SELECT name, email, created_at FROM users WHERE id = ?', [$user['id']]);
-    render('auth/profile', ['title' => 'Mon profil', 'profile' => $row, 'households' => user_households((int) $user['id'])]);
+    render('auth/profile', [
+        'title' => 'Mon profil', 'profile' => $row, 'households' => user_households((int) $user['id']),
+        'devices' => user_devices((int) $user['id']),
+    ]);
 }
 
 /** Lien d'invitation : /join/{token} */

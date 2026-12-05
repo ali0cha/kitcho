@@ -81,7 +81,108 @@ function session_begin_login(int $uid, bool $remember): void
     $_SESSION['uid'] = $uid;
     $_SESSION['remember'] = $remember;
     $_SESSION['seen'] = time();
+    device_register($uid, $remember);
     send_remember_cookies($remember);
+}
+
+// ---------------------------------------------------------------- appareils connectés
+
+/** Condition SQL : la session de l'appareil est encore valable (30 jours si mémorisée, 12 h d'inactivité sinon). */
+const DEVICE_ALIVE_SQL = 'last_seen_at > NOW() - INTERVAL IF(remember = 1, 43200, 720) MINUTE';
+
+/** Enregistre l'appareil courant dans la liste des appareils connectés de $uid. */
+function device_register(int $uid, bool $remember): void
+{
+    db_run('DELETE FROM user_sessions WHERE NOT (' . DEVICE_ALIVE_SQL . ')');   // ménage des sessions expirées
+    $token = bin2hex(random_bytes(20));
+    db_insert('user_sessions', [
+        'user_id' => $uid, 'token' => $token, 'remember' => $remember ? 1 : 0,
+        'user_agent' => mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255) ?: null,
+    ]);
+    $_SESSION['device'] = $token;
+}
+
+/** Retire l'appareil courant de la liste (déconnexion, expiration). */
+function device_forget(): void
+{
+    $t = $_SESSION['device'] ?? null;
+    if (is_string($t) && $t !== '') {
+        db_run('DELETE FROM user_sessions WHERE token = ?', [$t]);
+    }
+}
+
+/** Appareils connectés de l'utilisateur, le plus récemment actif d'abord. 'current' marque l'appareil qui consulte. */
+function user_devices(int $uid): array
+{
+    $cur = (string) ($_SESSION['device'] ?? '');
+    $rows = db_all(
+        'SELECT id, token, user_agent, remember, created_at, TIMESTAMPDIFF(MINUTE, last_seen_at, NOW()) AS idle_min
+           FROM user_sessions WHERE user_id = ? AND ' . DEVICE_ALIVE_SQL . ' ORDER BY last_seen_at DESC, id DESC',
+        [$uid]
+    );
+    foreach ($rows as &$r) {
+        $r['current'] = $cur !== '' && hash_equals($cur, $r['token']);
+        $r['label'] = device_label($r['user_agent']);
+        unset($r['token']);
+    }
+    return $rows;
+}
+
+/** Déconnecte l'appareil $id de l'utilisateur (jamais l'appareil courant). */
+function device_revoke(int $uid, int $id): bool
+{
+    return db_run('DELETE FROM user_sessions WHERE id = ? AND user_id = ? AND token <> ?', [$id, $uid, (string) ($_SESSION['device'] ?? '')])->rowCount() > 0;
+}
+
+/** Déconnecte tous les autres appareils ; retourne leur nombre. */
+function devices_revoke_others(int $uid): int
+{
+    return db_run('DELETE FROM user_sessions WHERE user_id = ? AND token <> ?', [$uid, (string) ($_SESSION['device'] ?? '')])->rowCount();
+}
+
+/** « Chrome sur Windows », « Safari sur iPhone »… à partir de l'en-tête User-Agent. */
+function device_label(?string $ua): string
+{
+    $ua = (string) $ua;
+    if ($ua === '') {
+        return 'Appareil inconnu';
+    }
+    $os = null;
+    foreach (['iPhone' => '/iPhone/i', 'iPad' => '/iPad/i', 'Android' => '/Android/i', 'Windows' => '/Windows/i',
+              'Mac' => '/Macintosh|Mac OS X/i', 'ChromeOS' => '/CrOS/i', 'Linux' => '/Linux|X11/i'] as $name => $re) {
+        if (preg_match($re, $ua)) {
+            $os = $name;
+            break;
+        }
+    }
+    $browser = null;
+    foreach (['Edge' => '#Edg(e|A|iOS)?/#', 'Opera' => '#OPR/|Opera#', 'Samsung Internet' => '#SamsungBrowser#',
+              'Firefox' => '#Firefox/|FxiOS#', 'Chrome' => '#Chrome/|CriOS#', 'Safari' => '#Safari/#'] as $name => $re) {
+        if (preg_match($re, $ua)) {
+            $browser = $name;
+            break;
+        }
+    }
+    if ($browser && $os) {
+        return "$browser sur $os";
+    }
+    return $browser ?? $os ?? 'Appareil inconnu';
+}
+
+/** « à l'instant », « il y a 5 min », « il y a 3 h », « il y a 2 jours ». */
+function idle_label(int $minutes): string
+{
+    if ($minutes < 2) {
+        return "à l'instant";
+    }
+    if ($minutes < 60) {
+        return "il y a $minutes min";
+    }
+    if ($minutes < 1440) {
+        return 'il y a ' . intdiv($minutes, 60) . ' h';
+    }
+    $d = intdiv($minutes, 1440);
+    return "il y a $d " . plural($d, 'jour', 'jours');
 }
 
 /**
@@ -98,11 +199,26 @@ function session_keepalive(): void
     }
     $now = time();
     if (empty($_SESSION['remember']) && $now - (int) ($_SESSION['seen'] ?? $now) > SESSION_IDLE_SHORT) {
-        unset($_SESSION['uid'], $_SESSION['hid']);
+        device_forget();
+        unset($_SESSION['uid'], $_SESSION['hid'], $_SESSION['device']);
         return;
     }
-    if ($now - (int) ($_SESSION['seen'] ?? 0) > 60) {
-        $_SESSION['seen'] = $now;               // au plus une écriture par minute
+    // Cet appareil figure-t-il encore dans la liste ? Sinon l'utilisateur l'a déconnecté depuis un autre appareil.
+    $uid = (int) $_SESSION['uid'];
+    $token = $_SESSION['device'] ?? null;
+    $due = $now - (int) ($_SESSION['seen'] ?? 0) > 60;     // au plus une écriture par minute
+    if (!is_string($token) || $token === '') {
+        device_register($uid, !empty($_SESSION['remember']));      // session ouverte avant la liste des appareils
+    } elseif (!db_val('SELECT 1 FROM user_sessions WHERE token = ? AND user_id = ?', [$token, $uid])) {
+        unset($_SESSION['uid'], $_SESSION['hid'], $_SESSION['device']);
+        flash('error', 'Cet appareil a été déconnecté depuis un autre appareil.');
+        return;
+    } elseif ($due) {
+        db_run('UPDATE user_sessions SET last_seen_at = NOW(), user_agent = ? WHERE token = ?',
+            [mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255) ?: null, $token]);
+    }
+    if ($due) {
+        $_SESSION['seen'] = $now;
     }
     if (!empty($_SESSION['remember'])) {
         send_remember_cookies(true);
@@ -120,6 +236,7 @@ function login_user(array $user, bool $remember = true): void
 
 function logout_user(): void
 {
+    device_forget();
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $o = session_cookie_options(0);

@@ -192,3 +192,18 @@ CREATE TABLE IF NOT EXISTS onboarding_progress (
     PRIMARY KEY (user_id, step),
     CONSTRAINT fk_onb_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Appareils connectés : une ligne par session ouverte. Supprimer la ligne déconnecte l'appareil à sa prochaine requête.
+CREATE TABLE IF NOT EXISTS user_sessions (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id      INT UNSIGNED NOT NULL,
+    token        CHAR(40) NOT NULL,
+    user_agent   VARCHAR(255) NULL,
+    remember     TINYINT(1) NOT NULL DEFAULT 1,
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_usess_token (token),
+    KEY idx_usess_user (user_id, last_seen_at),
+    CONSTRAINT fk_usess_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
