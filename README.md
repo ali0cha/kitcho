@@ -32,6 +32,9 @@ Il faut servir l'application en **HTTPS** (sauf `localhost`) : voir [TRUENAS.md]
 - **Premiers pas (onboarding)** : au premier lancement, une carte d'accueil sur la page Semaine explique le principe (recettes → menu → courses) et propose l'étape suivante. Les étapes se cochent toutes seules : recettes ajoutées, ingrédients saisis, premier menu, liste de courses ouverte, foyer invité (propriétaires), application installée en plein écran. La carte se masque (croix) et se rouvre depuis le profil ; un membre invité dans un foyer déjà rempli ne voit que les étapes qui le concernent.
 
 - **Comptes** : inscription, connexion, changement de mot de passe, limitation des tentatives de connexion, protection CSRF.
+  - **Se souvenir de moi** : la page de connexion propose « Se souvenir de moi pendant 30 jours » (cochée par défaut). Cochée, le cookie dure 30 jours et se prolonge à chaque visite ; décochée (appareil partagé), la session s'arrête à la fermeture du navigateur ou après 12 h d'inactivité. Les sessions ouvertes avant l'existence de l'option restent mémorisées.
+  - **Appareils connectés** : *Mon profil → Appareils connectés* liste les appareils sur lesquels le compte est ouvert (navigateur, système, dernière activité, durée de la session). Chacun peut être déconnecté à distance, ou tous les autres d'un coup ; l'appareil déconnecté est renvoyé à la page de connexion dès sa prochaine requête. Table `user_sessions`, créée automatiquement ; les sessions ouvertes avant la mise à jour apparaissent dans la liste dès leur prochaine visite.
+  - **Dossier de sessions** : sur Debian/Ubuntu, le nettoyage système (`phpsessionclean`) supprime les sessions inactives depuis ~24 min dans le dossier PHP par défaut, ce qui annule les 30 jours. Renseignez `app.session_path` dans `config.php` (ou la variable `SESSION_PATH`) : Kitcho garde alors ses sessions dans son propre dossier. Inutile avec l'image Docker.
 - **Foyers (« households »)** : un utilisateur peut appartenir à plusieurs foyers et basculer de l'un à l'autre. Rôles *administrateur* / *membre*.
   - **Lien d'invitation** : `…/join/<jeton>`, durée 1 j / 7 j / 30 j / illimitée, usage unique ou multiple, désactivable à tout moment. La personne invitée crée son compte (ou se connecte) et rejoint le foyer automatiquement.
   - Les administrateurs nomment/retirent des membres, renomment le foyer, règlent le nombre de portions par défaut, suppriment le foyer.
@@ -57,6 +60,10 @@ Il faut servir l'application en **HTTPS** (sauf `localhost`) : voir [TRUENAS.md]
 ## Installation sur TrueNAS
 
 Voir [TRUENAS.md](TRUENAS.md) : l'image est publiée automatiquement par GitHub Actions et se déploie avec un simple YAML à coller (fichier [`truenas/compose.yaml`](truenas/compose.yaml)).
+
+## Installation sur un VPS (sans Docker)
+
+Voir [OVH.md](OVH.md) : Apache + PHP + MariaDB, reprise des données d'une autre installation, HTTPS avec Certbot, mise à jour par `ovh/deploy.sh` et sauvegardes.
 
 ## Installation avec Docker Compose
 

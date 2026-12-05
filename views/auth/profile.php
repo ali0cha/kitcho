@@ -21,6 +21,37 @@
         </form>
     </section>
 </div>
+<section class="k-card k-card--pad" id="appareils">
+    <h2>Appareils connectés</h2>
+    <p class="k-muted">Les appareils sur lesquels votre compte est ouvert. Déconnectez ceux que vous ne reconnaissez pas ou que vous n'utilisez plus : ils devront se reconnecter avec votre mot de passe.</p>
+    <ul class="plain list-rows">
+        <?php foreach ($devices as $d): ?>
+            <li>
+                <span>
+                    <b><?= e($d['label']) ?></b>
+                    <?php if ($d['current']): ?><span class="k-badge k-badge--today">cet appareil</span><?php endif; ?><br>
+                    <span class="k-meta">
+                        <?= $d['current'] ? 'actif maintenant' : 'actif ' . e(idle_label((int) $d['idle_min'])) ?>
+                        · connecté depuis le <?= e(date('d/m/Y', strtotime($d['created_at']))) ?>
+                        · <?= (int) $d['remember'] ? 'reste connecté 30 jours' : 'session temporaire' ?>
+                    </span>
+                </span>
+                <?php if (!$d['current']): ?>
+                    <form method="post" class="inline" data-confirm="Déconnecter cet appareil (<?= e($d['label']) ?>) ?">
+                        <?= csrf_field() ?><input type="hidden" name="action" value="device_revoke"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
+                        <button class="k-btn k-btn--danger-o k-btn--sm"><?= icon('logout', 'sm') ?>Déconnecter</button>
+                    </form>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php if (count($devices) > 1): ?>
+        <form method="post" data-confirm="Déconnecter tous les autres appareils ?">
+            <?= csrf_field() ?><input type="hidden" name="action" value="devices_revoke_others">
+            <button class="k-btn k-btn--secondary"><?= icon('logout') ?>Déconnecter tous les autres appareils</button>
+        </form>
+    <?php endif; ?>
+</section>
 <section class="k-card k-card--pad" data-pwa-card id="application">
     <h2>Application</h2>
     <p class="k-muted">Installez Kitcho sur votre téléphone ou votre ordinateur : icône sur l'écran d'accueil, plein écran, et dernières pages disponibles même sans réseau.</p>

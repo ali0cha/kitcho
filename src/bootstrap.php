@@ -23,6 +23,7 @@ if (is_file($configFile)) {
             'allow_registration' => $bool('ALLOW_REGISTRATION', true),
             'debug'              => $bool('APP_DEBUG', false),
             'timezone'           => getenv('TZ') ?: 'Europe/Brussels',
+            'session_path'       => getenv('SESSION_PATH') ?: null,
         ],
     ];
 } else {
@@ -72,11 +73,19 @@ if (PHP_SAPI !== 'cli') {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
     session_name('menu_sid');
-    // Téléphone en magasin : on reste connecté 30 jours (cookie persistant + côté serveur).
-    $sessionLifetime = 30 * 86400;
-    ini_set('session.gc_maxlifetime', (string) $sessionLifetime);
+    // Dossier de sessions propre à Kitcho (app.session_path / SESSION_PATH) : sur Debian/Ubuntu, le nettoyage
+    // système du dossier par défaut supprime les sessions inactives depuis ~24 min, quelle que soit leur durée voulue.
+    $sessionPath = config('app.session_path');
+    if (is_string($sessionPath) && $sessionPath !== '' && (is_dir($sessionPath) || @mkdir($sessionPath, 0700, true)) && is_writable($sessionPath)) {
+        session_save_path($sessionPath);
+        ini_set('session.gc_probability', '1');      // nettoyage par PHP lui-même, puisque le système ne s'en charge pas
+        ini_set('session.gc_divisor', '100');
+    }
+    ini_set('session.gc_maxlifetime', (string) (REMEMBER_DAYS * 86400));
+    // « Se souvenir de moi » (case de la page de connexion) : cookie de 30 jours, sinon cookie de session.
+    $remembered = ($_COOKIE[REMEMBER_COOKIE] ?? '') === '1';
     session_set_cookie_params([
-        'lifetime' => $sessionLifetime,
+        'lifetime' => $remembered ? REMEMBER_DAYS * 86400 : 0,
         'path'     => base_path() . '/',
         'secure'   => $https,
         'httponly' => true,
@@ -85,6 +94,7 @@ if (PHP_SAPI !== 'cli') {
     // Le manifeste, le service worker et le flux ICS n'ont pas besoin de session (et ne doivent pas poser de cookie).
     if (!preg_match('#/(sw\.js|manifest\.webmanifest|version|cal/[0-9a-f]{40}\.ics)$#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH))) {
         session_start();
+        session_keepalive();
     }
     if ($https) {
         header('Strict-Transport-Security: max-age=31536000');

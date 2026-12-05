@@ -16,6 +16,7 @@ function auth_login(): void
         redirect('/week');
     }
     $email = '';
+    $remember = !is_post() || input_str('remember') === '1';
     if (is_post()) {
         csrf_verify();
         $email = mb_strtolower(input_str('email'));
@@ -31,14 +32,14 @@ function auth_login(): void
                 if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
                     db_run('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $user['id']]);
                 }
-                login_user($user);
+                login_user($user, $remember);
                 after_login_redirect((int) $user['id']);
             }
             record_login_failure($email);
             flash('error', 'E-mail ou mot de passe incorrect.');
         }
     }
-    render('auth/login', ['title' => 'Connexion', 'email' => $email, 'invite' => pending_invite_info()]);
+    render('auth/login', ['title' => 'Connexion', 'email' => $email, 'remember' => $remember, 'invite' => pending_invite_info()]);
 }
 
 function pending_invite_info(): ?array
@@ -80,8 +81,7 @@ function auth_register(): void
                 'email' => $old['email'], 'name' => $old['name'],
                 'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             ]);
-            session_regenerate_id(true);
-            $_SESSION['uid'] = $uid;
+            session_begin_login($uid, true);       // un nouveau compte reste connecté 30 jours, comme avant
             unset($_SESSION['hid']);
             if (!$invite) {
                 $name = $old['household'] !== '' ? mb_substr($old['household'], 0, 100) : 'Foyer de ' . $old['name'];
@@ -103,6 +103,7 @@ function auth_logout(): void
 {
     require_post();
     logout_user();
+    session_set_cookie_params(session_cookie_options(0));   // la session « invité » du message n'a pas à durer 30 jours
     session_start();
     flash('success', 'Vous êtes déconnecté.');
     redirect('/login');
@@ -136,11 +137,20 @@ function auth_profile(): void
                 session_regenerate_id(true);
                 flash('success', 'Mot de passe modifié.');
             }
+        } elseif ($action === 'device_revoke') {
+            $ok = device_revoke((int) $user['id'], (int) input_int('id', 0));
+            flash($ok ? 'success' : 'error', $ok ? 'Appareil déconnecté.' : "Cet appareil n'est plus connecté (ou c'est celui que vous utilisez).");
+        } elseif ($action === 'devices_revoke_others') {
+            $n = devices_revoke_others((int) $user['id']);
+            flash('success', $n ? "$n " . plural($n, 'autre appareil déconnecté', 'autres appareils déconnectés') . '.' : 'Aucun autre appareil connecté.');
         }
-        redirect('/profile');
+        redirect('/profile#appareils');
     }
     $row = db_one('SELECT name, email, created_at FROM users WHERE id = ?', [$user['id']]);
-    render('auth/profile', ['title' => 'Mon profil', 'profile' => $row, 'households' => user_households((int) $user['id'])]);
+    render('auth/profile', [
+        'title' => 'Mon profil', 'profile' => $row, 'households' => user_households((int) $user['id']),
+        'devices' => user_devices((int) $user['id']),
+    ]);
 }
 
 /** Lien d'invitation : /join/{token} */

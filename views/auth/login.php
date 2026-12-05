@@ -12,6 +12,8 @@
             <input class="k-input" id="email" type="email" name="email" value="<?= e($email) ?>" required autofocus autocomplete="username"></div>
         <div class="k-field"><label class="k-label" for="password">Mot de passe</label>
             <input class="k-input" id="password" type="password" name="password" required autocomplete="current-password"></div>
+        <label class="k-check"><input type="checkbox" name="remember" value="1" <?= $remember ? 'checked' : '' ?>>Se souvenir de moi pendant 30 jours</label>
+        <p class="k-help">Décochez sur un appareil partagé : vous serez alors déconnecté à la fermeture du navigateur, ou après 12 h d'inactivité.</p>
         <button class="k-btn k-btn--primary k-btn--block">Se connecter</button>
     </form>
     <?php if ($invite || config('app.allow_registration', true)): ?>

@@ -41,7 +41,7 @@ function pwa_manifest(): void
 /**
  * Service worker :
  *  - fichiers statiques (CSS, JS, icônes) : en cache, servis instantanément ;
- *  - pages : le réseau d'abord (3,5 s max), sinon la dernière version vue, sinon la page « hors connexion » ;
+ *  - pages : le réseau d'abord ; si une version déjà vue existe et que le réseau tarde (3,5 s) ou manque, on la sert ; sans copie, on attend le réseau et « hors connexion » n'apparaît que s'il est réellement coupé ;
  *  - jamais de cache pour la connexion, les données de fond, les exports ni les pages avec message flash.
  * Servi par PHP (et non comme fichier statique) pour que sa portée suive le dossier d'installation.
  */
@@ -64,7 +64,7 @@ const STATIC = 'kitcho-static-' + CFG.version;
 const PAGES = 'kitcho-pages';
 const MAX_PAGES = 60;
 const NEVER_CACHE = ['/login', '/register', '/logout', '/join/', '/s/', '/offline'];
-const BYPASS = ['/shopping/state', '/recipes/export', '/sw.js', '/manifest.webmanifest', '/version'];
+const BYPASS = ['/shopping/state', '/recipes/export', '/household/export', '/sw.js', '/manifest.webmanifest', '/version'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(STATIC).then((c) => c.addAll(CFG.precache)).then(() => self.skipWaiting()));
@@ -109,6 +109,20 @@ function cacheable(rel, res) {
         && !NEVER_CACHE.some((p) => rel === p || rel.startsWith(p));
 }
 
+// Les adresses ne diffèrent parfois que par « source » (lancement depuis l'icône ou un raccourci) : même page.
+function norm(u) { const x = new URL(u); x.searchParams.delete('source'); return x.href; }
+
+// Jamais la page d'une AUTRE semaine ou d'un autre filtre : seule la même adresse (à « source » près) convient.
+async function lookup(cache, req) {
+    const hit = await cache.match(req);
+    if (hit) return hit;
+    const want = norm(req.url);
+    for (const key of await cache.keys()) {
+        if (norm(key.url) === want) return cache.match(key);
+    }
+    return null;
+}
+
 async function pageStrategy(req, rel) {
     const cache = await caches.open(PAGES);
     const network = fetch(req).then(async (res) => {
@@ -119,12 +133,15 @@ async function pageStrategy(req, rel) {
         }
         return res;
     });
+    const cached = await lookup(cache, req);
     try {
+        // Réseau lent : on ne bascule sur l'ancienne copie que s'il y en a une ; sinon on attend la vraie page
+        // (« hors connexion » n'est affiché que si le réseau est réellement indisponible).
+        if (!cached) return await network;
         return await Promise.race([network, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))]);
     } catch (err) {
         network.catch(() => {});                                  // la requête continue et met le cache à jour
-        const hit = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }));
-        if (hit) return hit;
+        if (cached) return cached;
         return (await caches.match(CFG.offline)) || Response.error();
     }
 }
