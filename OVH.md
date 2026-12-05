@@ -54,6 +54,15 @@ chmod -R g+rX .
 ovh/deploy.sh            # met à jour, crée/migre les tables et écrit le fichier VERSION
 ```
 
+**Sessions** (indispensable pour « se souvenir de moi pendant 30 jours ») : sur Ubuntu/Debian, le nettoyage système supprime les sessions PHP inactives depuis ~24 min dans `/var/lib/php/sessions`. Donnez à Kitcho son propre dossier :
+
+```bash
+sudo install -d -o www-data -g www-data -m 700 /var/lib/kitcho/sessions
+sed -i "s|'timezone'\(.*\)|'timezone'\1\n        'session_path' => '/var/lib/kitcho/sessions',|" /var/www/kitcho/config.php
+```
+
+(ou ajoutez à la main `'session_path' => '/var/lib/kitcho/sessions',` dans la partie `app` de `config.php`).
+
 `install.php` reste dans le dépôt mais l’hôte virtuel de l’étape 4 le bloque (inutile de le supprimer).
 
 ## 4. Hôte virtuel

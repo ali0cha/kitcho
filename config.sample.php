@@ -15,5 +15,9 @@ return [
         // Affiche les erreurs PHP détaillées (désactiver en production).
         'debug'             => false,
         'timezone'          => 'Europe/Brussels',
+        // Dossier des sessions PHP propre à Kitcho (créé s'il manque, droits 0700). Recommandé sur Debian/Ubuntu :
+        // le nettoyage système du dossier par défaut supprime les sessions inactives depuis ~24 min.
+        // Ex. : '/var/lib/kitcho/sessions' (à créer : sudo install -d -o www-data -g www-data -m 700 /var/lib/kitcho/sessions)
+        'session_path'      => null,
     ],
 ];

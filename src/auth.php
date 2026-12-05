@@ -41,10 +41,79 @@ function require_login(): array
     return $u;
 }
 
-function login_user(array $user): void
+/** « Se souvenir de moi » : durée du cookie, et inactivité tolérée quand la case n'est pas cochée. */
+const REMEMBER_DAYS = 30;
+const SESSION_IDLE_SHORT = 12 * 3600;
+const REMEMBER_COOKIE = 'kitcho_rm';
+
+/** Options communes des cookies de session et du témoin « se souvenir de moi ». */
+function session_cookie_options(int $lifetime): array
+{
+    $p = session_get_cookie_params();
+    return ['lifetime' => $lifetime, 'path' => $p['path'], 'secure' => (bool) $p['secure'], 'httponly' => true, 'samesite' => 'Lax'];
+}
+
+/**
+ * Envoie les cookies de la session : persistants (30 jours glissants) si l'utilisateur a demandé à être
+ * reconnu, sinon cookie de session (jusqu'à la fermeture du navigateur) et témoin supprimé.
+ */
+function send_remember_cookies(bool $remember): void
+{
+    $o = session_cookie_options(0);
+    unset($o['lifetime']);
+    if ($remember) {
+        $expires = time() + REMEMBER_DAYS * 86400;
+        setcookie(session_name(), session_id(), ['expires' => $expires] + $o);
+        setcookie(REMEMBER_COOKIE, '1', ['expires' => $expires] + $o);
+    } else {
+        setcookie(REMEMBER_COOKIE, '', ['expires' => time() - 3600] + $o);
+    }
+}
+
+/**
+ * Ouvre la session de l'utilisateur $uid. Le choix « se souvenir de moi » est mémorisé côté serveur.
+ * session_regenerate_id() envoie le cookie avec les paramètres de la requête (cookie de session) ; le cookie
+ * envoyé ensuite par send_remember_cookies() le remplace côté navigateur (le dernier en-tête l'emporte).
+ */
+function session_begin_login(int $uid, bool $remember): void
 {
     session_regenerate_id(true);
-    $_SESSION['uid'] = (int) $user['id'];
+    $_SESSION['uid'] = $uid;
+    $_SESSION['remember'] = $remember;
+    $_SESSION['seen'] = time();
+    send_remember_cookies($remember);
+}
+
+/**
+ * Appelée à chaque requête une fois la session démarrée : prolonge les 30 jours d'une session mémorisée,
+ * et déconnecte une session non mémorisée restée inactive trop longtemps.
+ */
+function session_keepalive(): void
+{
+    if (empty($_SESSION['uid'])) {
+        return;
+    }
+    if (!array_key_exists('remember', $_SESSION)) {
+        $_SESSION['remember'] = true;           // session ouverte avant l'existence de l'option : 30 jours, comme avant
+    }
+    $now = time();
+    if (empty($_SESSION['remember']) && $now - (int) ($_SESSION['seen'] ?? $now) > SESSION_IDLE_SHORT) {
+        unset($_SESSION['uid'], $_SESSION['hid']);
+        return;
+    }
+    if ($now - (int) ($_SESSION['seen'] ?? 0) > 60) {
+        $_SESSION['seen'] = $now;               // au plus une écriture par minute
+    }
+    if (!empty($_SESSION['remember'])) {
+        send_remember_cookies(true);
+    } elseif (isset($_COOKIE[REMEMBER_COOKIE])) {
+        send_remember_cookies(false);
+    }
+}
+
+function login_user(array $user, bool $remember = true): void
+{
+    session_begin_login((int) $user['id'], $remember);
     unset($_SESSION['hid']);
     db_run('UPDATE users SET last_login_at = NOW() WHERE id = ?', [$user['id']]);
 }
@@ -53,8 +122,10 @@ function logout_user(): void
 {
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
-        $p = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+        $o = session_cookie_options(0);
+        unset($o['lifetime']);
+        setcookie(session_name(), '', ['expires' => time() - 42000] + $o);
+        setcookie(REMEMBER_COOKIE, '', ['expires' => time() - 42000] + $o);
     }
     session_destroy();
 }
