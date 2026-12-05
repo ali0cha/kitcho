@@ -14,6 +14,31 @@ $todayStr = ymd(today());
         <a class="k-btn k-btn--secondary k-btn--sm<?= $isThisWeek ? ' is-disabled' : '' ?>" href="<?= e(url('/week')) ?>">Aujourd'hui</a>
         <a class="k-iconbtn k-iconbtn--tint" href="<?= e(url('/week', ['d' => ymd($next)])) ?>" aria-label="Semaine suivante"><?= icon('right') ?></a>
         <a class="k-btn k-btn--primary k-btn--sm" href="<?= e(url('/shopping', ['d' => ymd($monday)])) ?>"><?= icon('basket', 'sm') ?>Courses</a>
+        <details class="more k-noprint">
+            <summary class="k-iconbtn k-iconbtn--tint" aria-label="Plus d'actions"><?= icon('more') ?></summary>
+            <div class="more-menu k-card k-card--raised">
+                <form method="post" action="<?= e(url('/week/copy')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
+                    <button class="k-btn k-btn--ghost k-btn--block more-item"><?= icon('copy') ?>Copier la semaine précédente</button>
+                </form>
+                <?php if ($share): ?>
+                    <button type="button" class="k-btn k-btn--ghost k-btn--block more-item" data-copy="<?= e($share['link']) ?>" title="Toute personne disposant de ce lien voit le menu et la liste de courses, sans pouvoir modifier."><?= icon('link') ?>Copier le lien de partage</button>
+                    <form method="post" action="<?= e(url('/share/revoke')) ?>" data-confirm="Supprimer le lien de partage ? Les personnes qui l'ont reçu n'auront plus accès à cette semaine.">
+                        <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
+                        <button class="k-btn k-btn--ghost k-btn--block more-item"><?= icon('x') ?>Supprimer le lien de partage</button>
+                    </form>
+                <?php else: ?>
+                    <form method="post" action="<?= e(url('/share/create')) ?>">
+                        <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
+                        <button class="k-btn k-btn--ghost k-btn--block more-item" title="Pour partager avec quelqu'un hors du foyer, en lecture seule."><?= icon('share') ?>Créer un lien de partage</button>
+                    </form>
+                <?php endif; ?>
+                <form method="post" action="<?= e(url('/week/clear')) ?>" data-confirm="Supprimer tous les repas de cette semaine ?">
+                    <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
+                    <button class="k-btn k-btn--ghost k-btn--block more-item"><?= icon('trash') ?>Vider la semaine</button>
+                </form>
+            </div>
+        </details>
     </div>
 </div>
 
@@ -110,35 +135,3 @@ $upcoming = array_values(array_filter($days, fn($x) => !$pastDays || ymd($x) >= 
     <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
     <input type="hidden" name="a" value=""><input type="hidden" name="b" value="">
 </form>
-
-<section class="k-card k-card--pad week-tools k-noprint">
-    <h2>Outils de la semaine</h2>
-    <div class="row-form">
-        <form method="post" action="<?= e(url('/week/copy')) ?>" class="inline">
-            <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
-            <button class="k-btn k-btn--secondary"><?= icon('copy') ?>Copier la semaine précédente</button>
-        </form>
-        <form method="post" action="<?= e(url('/week/clear')) ?>" class="inline" data-confirm="Supprimer tous les repas de cette semaine ?">
-            <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
-            <button class="k-btn k-btn--danger-o"><?= icon('trash') ?>Vider la semaine</button>
-        </form>
-    </div>
-    <h3>Partager en lecture seule</h3>
-    <?php if ($share): ?>
-        <p class="k-help">Toute personne disposant de ce lien voit le menu et la liste de courses de la semaine, sans pouvoir modifier.</p>
-        <div class="row-form">
-            <input class="k-input copy-input grow" readonly value="<?= e($share['link']) ?>" aria-label="Lien de partage">
-            <button type="button" class="k-btn k-btn--secondary" data-copy="<?= e($share['link']) ?>"><?= icon('link') ?>Copier</button>
-            <form method="post" action="<?= e(url('/share/revoke')) ?>" class="inline">
-                <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
-                <button class="k-btn k-btn--danger-o">Supprimer le lien</button>
-            </form>
-        </div>
-    <?php else: ?>
-        <form method="post" action="<?= e(url('/share/create')) ?>" class="inline">
-            <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
-            <button class="k-btn k-btn--secondary"><?= icon('share') ?>Créer un lien de partage</button>
-        </form>
-        <p class="k-help">Pour partager avec quelqu'un hors du foyer. Les membres du foyer voient déjà tout automatiquement.</p>
-    <?php endif; ?>
-</section>

@@ -286,11 +286,15 @@ a.k-meal__name:hover { text-decoration: underline; }
 .meal-edit form { padding: 4px 0 8px; }
 .day-empty { padding: 14px 16px; margin: 0; }
 .k-add { flex-wrap: wrap; }
+.k-addmeal > summary { list-style: none; }
+.k-addmeal > summary::-webkit-details-marker { display: none; }
+.k-addmeal__btn { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-top: 1px dashed var(--border-strong); color: var(--brand-ink); font-weight: 600; font-size: 15px; cursor: pointer; }
+.k-addmeal[open] > .k-addmeal__btn { color: var(--muted); }
+.k-addmeal .k-add { border-top: 0; padding-top: 0; }
 .k-add .k-input { flex: 1 1 100%; min-height: 44px; padding: 8px 12px; }
 .k-add .add-slot { flex: 1 1 0; min-width: 120px; }
 .k-add .add-slot .k-select { min-height: 44px; padding: 8px 34px 8px 12px; font-size: 14px; }
 .k-add .add-slot .k-i { top: 14px; }
-.week-tools { margin-top: 0; }
 .k-btn.is-disabled { background: var(--surface-3); color: var(--muted); }
 @media (max-width: 420px) { .week-grid { grid-template-columns: 1fr; } }
 

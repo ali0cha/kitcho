@@ -74,13 +74,16 @@ $justSwapped = in_array($ds, $swapped ?? [], true);
         <?php endforeach; ?>
         <?php if (!$dayMeals): ?><p class="k-meta day-empty">Rien de prévu</p><?php endif; ?>
 
-        <form method="post" action="<?= e(url('/meals/add')) ?>" class="k-add">
-            <?= csrf_field() ?><input type="hidden" name="date" value="<?= e($ds) ?>">
-            <input class="k-input" type="text" name="label" list="recipe-list" maxlength="200" autocomplete="off" required
-                   placeholder="Ajouter un repas…" aria-label="Repas du <?= e(day_name($d)) ?> <?= e($d->format('j')) ?>">
-            <span class="k-selectwrap add-slot"><select class="k-select" name="slot" aria-label="Moment du repas">
-                <?php foreach (SLOTS as $k => $l): ?><option value="<?= $k ?>" <?= $k === 'dinner' ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
-            </select><?= icon('down', 'sm') ?></span>
-            <button class="k-iconbtn k-iconbtn--tint add-btn" aria-label="Ajouter"><?= icon('plus') ?></button>
-        </form>
+        <details class="k-addmeal k-noprint">
+            <summary class="k-addmeal__btn"><?= icon('plus', 'sm') ?>Ajouter un repas</summary>
+            <form method="post" action="<?= e(url('/meals/add')) ?>" class="k-add">
+                <?= csrf_field() ?><input type="hidden" name="date" value="<?= e($ds) ?>">
+                <input class="k-input" type="text" name="label" list="recipe-list" maxlength="200" autocomplete="off" required
+                       placeholder="Ajouter un repas…" aria-label="Repas du <?= e(day_name($d)) ?> <?= e($d->format('j')) ?>">
+                <span class="k-selectwrap add-slot"><select class="k-select" name="slot" aria-label="Moment du repas">
+                    <?php foreach (SLOTS as $k => $l): ?><option value="<?= $k ?>" <?= $k === 'dinner' ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
+                </select><?= icon('down', 'sm') ?></span>
+                <button class="k-iconbtn k-iconbtn--tint add-btn" aria-label="Ajouter"><?= icon('plus') ?></button>
+            </form>
+        </details>
     </section>
