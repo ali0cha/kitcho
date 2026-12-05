@@ -58,6 +58,10 @@ Il faut servir l'application en **HTTPS** (sauf `localhost`) : voir [TRUENAS.md]
 
 Voir [TRUENAS.md](TRUENAS.md) : l'image est publiée automatiquement par GitHub Actions et se déploie avec un simple YAML à coller (fichier [`truenas/compose.yaml`](truenas/compose.yaml)).
 
+## Installation sur un VPS (sans Docker)
+
+Voir [OVH.md](OVH.md) : nginx ou Apache + PHP + MariaDB, reprise des données d'une autre installation, HTTPS avec Certbot, mise à jour par `ovh/deploy.sh` et sauvegardes.
+
 ## Installation avec Docker Compose
 
 ```bash

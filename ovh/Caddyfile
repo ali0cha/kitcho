@@ -1,6 +1,0 @@
-# Caddy obtient et renouvelle seul le certificat HTTPS, redirige le HTTP vers le HTTPS
-# et transmet X-Forwarded-Proto (Kitcho en a besoin pour le cookie « Secure » et la PWA).
-{$DOMAIN} {
-	encode zstd gzip
-	reverse_proxy kitcho:80
-}
