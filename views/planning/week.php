@@ -7,13 +7,16 @@ $todayStr = ymd(today());
 <div class="page-head">
     <div>
         <h1 class="page-title">Semaine du <?= e($monday->format('j')) ?> <?= e(month_name($monday)) ?></h1>
-        <p class="k-muted"><?= e(fmt_week_range($monday)) ?> · <?= (int) $meals ?> <?= plural((int) $meals, 'repas planifié', 'repas planifiés') ?></p>
+        <p class="page-head__sub"><?= e(fmt_week_range($monday)) ?> · <?= (int) $meals ?> <?= plural((int) $meals, 'repas planifié', 'repas planifiés') ?></p>
     </div>
     <div class="page-head__actions">
-        <a class="k-iconbtn k-iconbtn--tint" href="<?= e(url('/week', ['d' => ymd($prev)])) ?>" aria-label="Semaine précédente"><?= icon('left') ?></a>
-        <a class="k-btn k-btn--secondary k-btn--sm<?= $isThisWeek ? ' is-disabled' : '' ?>" href="<?= e(url('/week')) ?>">Aujourd'hui</a>
-        <a class="k-iconbtn k-iconbtn--tint" href="<?= e(url('/week', ['d' => ymd($next)])) ?>" aria-label="Semaine suivante"><?= icon('right') ?></a>
-        <a class="k-btn k-btn--primary k-btn--sm" href="<?= e(url('/shopping', ['d' => ymd($monday)])) ?>"><?= icon('basket', 'sm') ?>Courses</a>
+        <div class="k-btn-group" role="group" aria-label="Changer de semaine">
+            <a class="k-iconbtn" href="<?= e(url('/week', ['d' => ymd($prev)])) ?>" aria-label="Semaine précédente"><?= icon('left') ?></a>
+            <a class="k-btn<?= $isThisWeek ? ' is-current' : '' ?>" href="<?= e(url('/week')) ?>" <?= $isThisWeek ? 'aria-current="true"' : '' ?>>Aujourd'hui</a>
+            <a class="k-iconbtn" href="<?= e(url('/week', ['d' => ymd($next)])) ?>" aria-label="Semaine suivante"><?= icon('right') ?></a>
+        </div>
+        <?php /* Sur mobile, « Courses » est déjà au centre de la barre d'onglets. */ ?>
+        <a class="k-btn k-btn--primary k-btn--sm hide-sm" href="<?= e(url('/shopping', ['d' => ymd($monday)])) ?>"><?= icon('basket', 'sm') ?>Courses</a>
         <details class="more k-noprint">
             <summary class="k-iconbtn k-iconbtn--tint" aria-label="Plus d'actions"><?= icon('more') ?></summary>
             <div class="more-menu k-card k-card--raised">
@@ -83,10 +86,30 @@ $todayStr = ymd(today());
             <label class="k-check"><input type="checkbox" name="replace" value="1">Remplacer les repas déjà planifiés sur ces créneaux</label>
             <label class="k-check"><input type="checkbox" name="seasonal" value="1" <?= !isset($hh['seasonal_pref']) || $hh['seasonal_pref'] ? 'checked' : '' ?>><?= icon('leaf', 'sm') ?>Privilégier les recettes de saison (<?= e(month_name($monday->modify('+3 days'))) ?>)</label>
             <div><button class="k-btn k-btn--primary"><?= icon('spark') ?>Générer</button></div>
-            <p class="k-help">La variété passe avant tout, et on ne peut pas la désactiver : pas deux plats qui se ressemblent (« Poulet curry » et « Poulet rôti »), pas plus de deux fois le poulet, les pâtes ou le riz dans la semaine, des ingrédients différents d'un jour à l'autre, des plats récents écartés. La saison et vos favoris départagent ensuite. Changez un plat avec ↻.</p>
+            <p class="k-help">Kitcho varie toujours les plats (pas deux plats proches, pas plus de deux fois poulet, pâtes ou riz). Changez un plat avec ↻.</p>
         </form>
     </div>
 </details>
+
+<?php
+// Repas dont la recette n'a pas d'ingrédients : signalés une seule fois ici plutôt que sur chaque repas.
+$noIng = [];
+foreach ($byDate as $dayRows) {
+    foreach ($dayRows as $m) {
+        if ($m['recipe_id'] && !$m['ingredient_count']) {
+            $noIng[(int) $m['recipe_id']] = $m['recipe_name'];
+        }
+    }
+}
+?>
+<?php if ($noIng): ?>
+    <div class="k-banner k-banner--warn noing-banner k-noprint" role="note">
+        <?= icon('warn') ?>
+        <div class="k-banner__body">
+            <?= count($noIng) ?> <?= plural(count($noIng), 'recette', 'recettes') ?> de la semaine <?= plural(count($noIng), "n'a", "n'ont") ?> pas d'ingrédients (<?= icon('warn', 'sm') ?>) : <?= plural(count($noIng), 'elle manque', 'elles manquent') ?> dans la liste de courses.
+        </div>
+    </div>
+<?php endif; ?>
 
 <?php if (!empty($idea)) { require ROOT . '/views/partials/leftover_idea.php'; } ?>
 

@@ -1,5 +1,11 @@
 <a class="k-btn k-btn--ghost k-btn--sm back-link" href="<?= e(url('/week')) ?>"><?= icon('left', 'sm') ?>Retour</a>
-<h1 class="page-title">Mon profil</h1>
+<div class="page-head">
+    <h1 class="page-title">Mon profil</h1>
+    <form method="post" action="<?= e(url('/logout')) ?>" class="inline">
+        <?= csrf_field() ?>
+        <button class="k-btn k-btn--secondary k-btn--sm"><?= icon('logout', 'sm') ?>Se déconnecter</button>
+    </form>
+</div>
 <div class="grid-2">
     <section class="k-card k-card--pad">
         <h2>Informations</h2>
@@ -21,11 +27,42 @@
         </form>
     </section>
 </div>
+<div class="grid-2">
+<section class="k-card k-card--pad" id="apparence">
+    <h2>Apparence</h2>
+    <p class="k-help">« Automatique » suit le réglage de l'appareil. Choix propre à cet appareil.</p>
+    <div class="theme-choice" role="group" aria-label="Thème">
+        <button type="button" class="k-pill" data-theme-set="auto" aria-pressed="false">Automatique</button>
+        <button type="button" class="k-pill" data-theme-set="light" aria-pressed="false">Clair</button>
+        <button type="button" class="k-pill" data-theme-set="dark" aria-pressed="false">Sombre</button>
+    </div>
+</section>
+<section class="k-card k-card--pad" data-pwa-card id="application">
+    <h2>Application</h2>
+    <p class="k-help">Une icône sur l'écran d'accueil, et les dernières pages consultées même sans réseau.</p>
+    <div class="k-banner k-banner--ok" data-pwa-status role="status" hidden><?= icon('check') ?><div class="k-banner__body"><b>Application installée</b>Vous utilisez déjà Kitcho en plein écran.</div></div>
+    <button type="button" class="k-btn k-btn--primary" data-pwa-install hidden><?= icon('plus') ?>Installer l'application</button>
+    <div data-pwa-howto>
+        <ul class="plain pwa-howto">
+            <li><b>Android (Chrome)</b> : menu ⋮ → <i>Installer l'application</i> (ou le bouton ci-dessus).</li>
+            <li><b>iPhone / iPad (Safari)</b> : bouton Partager → <i>Sur l'écran d'accueil</i>.</li>
+            <li><b>Ordinateur (Chrome, Edge)</b> : icône d'installation dans la barre d'adresse.</li>
+        </ul>
+    </div>
+</section>
+</div>
 <section class="k-card k-card--pad" id="appareils">
     <h2>Appareils connectés</h2>
-    <p class="k-muted">Les appareils sur lesquels votre compte est ouvert. Déconnectez ceux que vous ne reconnaissez pas ou que vous n'utilisez plus : ils devront se reconnecter avec votre mot de passe.</p>
+    <p class="k-help">Déconnectez ceux que vous ne reconnaissez pas : ils devront redonner le mot de passe.</p>
+    <?php
+    usort($devices, fn($a, $b) => (int) $b['current'] <=> (int) $a['current']);   // cet appareil d'abord
+    $shown = array_slice($devices, 0, 3);
+    $more = array_slice($devices, 3);
+    ?>
+    <?php foreach (['shown' => $shown, 'more' => $more] as $group => $list): if (!$list) { continue; } ?>
+    <?php if ($group === 'more'): ?><details class="devices-more"><summary><?= count($more) ?> <?= plural(count($more), 'autre appareil', 'autres appareils') ?><?= icon('down', 'sm') ?></summary><?php endif; ?>
     <ul class="plain list-rows">
-        <?php foreach ($devices as $d): ?>
+        <?php foreach ($list as $d): ?>
             <li>
                 <span>
                     <b><?= e($d['label']) ?></b>
@@ -39,50 +76,22 @@
                 <?php if (!$d['current']): ?>
                     <form method="post" class="inline" data-confirm="Déconnecter cet appareil (<?= e($d['label']) ?>) ?">
                         <?= csrf_field() ?><input type="hidden" name="action" value="device_revoke"><input type="hidden" name="id" value="<?= (int) $d['id'] ?>">
-                        <button class="k-btn k-btn--danger-o k-btn--sm"><?= icon('logout', 'sm') ?>Déconnecter</button>
+                        <button class="k-btn k-btn--ghost k-btn--sm"><?= icon('logout', 'sm') ?>Déconnecter</button>
                     </form>
                 <?php endif; ?>
             </li>
         <?php endforeach; ?>
     </ul>
+    <?php if ($group === 'more'): ?></details><?php endif; ?>
+    <?php endforeach; ?>
     <?php if (count($devices) > 1): ?>
         <form method="post" data-confirm="Déconnecter tous les autres appareils ?">
             <?= csrf_field() ?><input type="hidden" name="action" value="devices_revoke_others">
-            <button class="k-btn k-btn--secondary"><?= icon('logout') ?>Déconnecter tous les autres appareils</button>
+            <button class="k-btn k-btn--secondary k-btn--sm"><?= icon('logout', 'sm') ?>Déconnecter tous les autres</button>
         </form>
     <?php endif; ?>
 </section>
-<section class="k-card k-card--pad" id="apparence">
-    <h2>Apparence</h2>
-    <p class="k-muted">Thème clair ou sombre. « Automatique » suit le réglage de votre appareil. Ce choix est propre à cet appareil.</p>
-    <div class="theme-choice" role="group" aria-label="Thème">
-        <button type="button" class="k-pill" data-theme-set="auto" aria-pressed="false">Automatique</button>
-        <button type="button" class="k-pill" data-theme-set="light" aria-pressed="false">Clair</button>
-        <button type="button" class="k-pill" data-theme-set="dark" aria-pressed="false">Sombre</button>
-    </div>
-</section>
-<section class="k-card k-card--pad" data-pwa-card id="application">
-    <h2>Application</h2>
-    <p class="k-muted">Installez Kitcho sur votre téléphone ou votre ordinateur : icône sur l'écran d'accueil, plein écran, et dernières pages disponibles même sans réseau.</p>
-    <div class="k-banner k-banner--ok" data-pwa-status role="status" hidden><?= icon('check') ?><div class="k-banner__body"><b>Application installée</b>Vous utilisez déjà Kitcho en plein écran.</div></div>
-    <button type="button" class="k-btn k-btn--primary" data-pwa-install hidden><?= icon('plus') ?>Installer l'application</button>
-    <div data-pwa-howto>
-        <h3>Comment faire</h3>
-        <ul class="plain">
-            <li><b>Android (Chrome)</b> : menu ⋮ → <i>Installer l'application</i> (ou le bouton ci-dessus).</li>
-            <li><b>iPhone / iPad (Safari)</b> : bouton Partager → <i>Sur l'écran d'accueil</i>.</li>
-            <li><b>Ordinateur (Chrome, Edge)</b> : icône d'installation dans la barre d'adresse.</li>
-        </ul>
-    </div>
-</section>
-<section class="k-card k-card--pad">
-    <h2>Premiers pas</h2>
-    <p class="k-muted">Revoir la liste d'étapes de mise en route sur la page Semaine.</p>
-    <form method="post" action="<?= e(url('/onboarding/reset')) ?>">
-        <?= csrf_field() ?>
-        <button class="k-btn k-btn--secondary"><?= icon('refresh') ?>Revoir les premiers pas</button>
-    </form>
-</section>
+<div class="grid-2">
 <section class="k-card k-card--pad">
     <h2>Mes foyers</h2>
     <ul class="plain list-rows">
@@ -92,10 +101,18 @@
                 <span class="k-badge <?= $h['role'] === 'owner' ? 'k-badge--admin' : 'k-badge--member' ?>"><?= $h['role'] === 'owner' ? 'administrateur' : 'membre' ?></span></li>
         <?php endforeach; ?>
     </ul>
-    <p><a class="k-btn k-btn--ghost" href="<?= e(url('/households')) ?>">Gérer mes foyers</a></p>
+    <p><a class="k-btn k-btn--ghost k-btn--sm" href="<?= e(url('/households')) ?>">Gérer mes foyers</a></p>
 </section>
 <section class="k-card k-card--pad">
-    <h2>À propos</h2>
-    <?php $ver = app_version(); ?>
-    <p class="k-muted"><?= e(config('app.name', 'Kitcho')) ?> · version <b class="k-num"><?= e($ver['short']) ?></b><?= $ver['date'] ? ' · construite le ' . e(date('d/m/Y H:i', strtotime($ver['date']))) : '' ?></p>
+    <h2>Premiers pas</h2>
+    <p class="k-help">Réafficher la mise en route sur la page Semaine.</p>
+    <form method="post" action="<?= e(url('/onboarding/reset')) ?>">
+        <?= csrf_field() ?>
+        <button class="k-btn k-btn--secondary k-btn--sm"><?= icon('refresh', 'sm') ?>Revoir les premiers pas</button>
+    </form>
 </section>
+</div>
+<footer class="profile-about k-meta">
+    <?php $ver = app_version(); ?>
+    <p><?= e(config('app.name', 'Kitcho')) ?> · version <b class="k-num"><?= e($ver['short']) ?></b><?= $ver['date'] ? ' · construite le ' . e(date('d/m/Y H:i', strtotime($ver['date']))) : '' ?></p>
+</footer>

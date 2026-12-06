@@ -1,9 +1,8 @@
 <div class="page-head">
     <h1 class="page-title">Recettes <span class="k-count" data-filter-count data-total="<?= (int) $total ?>"><?= (int) $total ?></span></h1>
     <div class="page-head__actions">
-        <a class="k-btn k-btn--secondary" href="<?= e(url('/recipes/import-url')) ?>"><?= icon('down') ?>Importer un lien</a>
-        <a class="k-btn k-btn--secondary" href="<?= e(url('/recipes/import-text')) ?>"><?= icon('copy') ?>Coller une recette</a>
-    <a class="k-btn k-btn--primary" href="<?= e(url('/recipes/new')) ?>"><?= icon('plus') ?>Nouvelle recette</a>
+        <a class="k-btn k-btn--secondary k-btn--sm" href="<?= e(url('/recipes/import-url')) ?>">Importer</a>
+        <a class="k-btn k-btn--primary k-btn--sm" href="<?= e(url('/recipes/new')) ?>"><?= icon('plus', 'sm') ?>Nouvelle recette</a>
     </div>
 </div>
 
@@ -37,8 +36,8 @@
     <section class="k-card k-empty">
         <?= empty_art() ?>
         <h2>Aucune recette pour le moment</h2>
-        <p>Ajoutez votre première recette, ou collez une liste de plats ci-dessous.</p>
-        <a class="k-btn k-btn--primary" href="<?= e(url('/recipes/new')) ?>">Nouvelle recette</a>
+        <p>Ajoutez votre première recette, ou importez-en depuis un lien, un texte ou une liste de plats.</p>
+        <div class="row-form"><a class="k-btn k-btn--primary" href="<?= e(url('/recipes/new')) ?>">Nouvelle recette</a><a class="k-btn k-btn--secondary" href="<?= e(url('/recipes/import-url')) ?>">Importer</a></div>
     </section>
 <?php else: ?>
 <div class="k-card flush">
@@ -54,10 +53,13 @@
             <?= thumb($r['category']) ?>
             <a class="rec-main" href="<?= e(url('/recipes/' . (int) $r['id'])) ?>">
                 <b><?= e($r['name']) ?></b>
-                <span class="k-meta">
-                    <?= $r['ingredient_count'] ? (int) $r['ingredient_count'] . ' ' . plural((int) $r['ingredient_count'], 'ingrédient', 'ingrédients') : 'sans ingrédients' ?>
-                    · planifiée <?= (int) $r['times_planned'] ?>×<?= $r['last_planned'] ? ' · dernière fois le ' . e(date('d/m/Y', strtotime($r['last_planned']))) : '' ?>
-                </span>
+                <?php
+                // Seulement ce qui aide à choisir : quand on l'a mangée, et s'il manque les ingrédients.
+                $meta = [];
+                if ($r['last_planned']) { $meta[] = 'Dernière fois le ' . date('d/m/Y', strtotime($r['last_planned'])) . ((int) $r['times_planned'] > 1 ? ' · ' . (int) $r['times_planned'] . '×' : ''); }
+                if (!$r['ingredient_count']) { $meta[] = 'sans ingrédients'; }
+                ?>
+                <?php if ($meta): ?><span class="k-meta"><?= e(implode(' · ', $meta)) ?></span><?php endif; ?>
             </a>
             <span class="rec-badges">
                 <?= cat_badge($r['category']) ?>
@@ -86,30 +88,3 @@
     <p class="k-muted center filter-empty" data-filter-empty hidden>Aucune recette ne correspond.</p>
 </div>
 <?php endif; ?>
-
-<details class="k-details">
-    <summary><?= icon('plus') ?>Importer une liste de plats<?= icon('down') ?></summary>
-    <div class="k-details__body">
-        <form method="post" action="<?= e(url('/recipes/import')) ?>" class="stack">
-            <?= csrf_field() ?>
-            <div class="k-field"><label class="k-label" for="names">Un plat par ligne</label>
-                <textarea class="k-textarea" id="names" name="names" rows="6" placeholder="Pâtes carbonara&#10;Soupe aux chicons&#10;Quiche saumon épinards"></textarea>
-                <p class="k-help">La catégorie est devinée, les doublons sont ignorés.</p></div>
-            <div><button class="k-btn k-btn--secondary">Importer</button></div>
-        </form>
-    </div>
-</details>
-
-<details class="k-details">
-    <summary><?= icon('copy') ?>Exporter / importer un fichier<?= icon('down') ?></summary>
-    <div class="k-details__body stack">
-        <p class="k-help">Pour transférer vos recettes <em>avec leurs ingrédients</em> vers une autre installation de Kitcho (sauvegarde, nouveau serveur…). À l'import, les recettes déjà présentes (même nom) ne sont pas modifiées ; si l'une n'a aucun ingrédient, ceux du fichier lui sont ajoutés.</p>
-        <p><a class="k-btn k-btn--secondary" href="<?= e(url('/recipes/export')) ?>" download><?= icon('down') ?>Exporter mes recettes</a></p>
-        <form method="post" action="<?= e(url('/recipes/import-file')) ?>" enctype="multipart/form-data" class="row-form">
-            <?= csrf_field() ?>
-            <div class="k-field grow"><label class="k-label" for="file">Fichier d'export (.json)</label>
-                <input class="k-input" id="file" type="file" name="file" accept=".json,application/json" required></div>
-            <button class="k-btn k-btn--primary">Importer</button>
-        </form>
-    </div>
-</details>

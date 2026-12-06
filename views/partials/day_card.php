@@ -31,7 +31,7 @@ $justSwapped = in_array($ds, $swapped ?? [], true);
             <article class="k-meal">
                 <?php if ($m['recipe_id']): ?><?= thumb($m['category'] ?: 'autre') ?><?php else: ?><span class="k-thumb cat-other"><?= icon('plate') ?></span><?php endif; ?>
                 <div class="meal-main">
-                    <span class="k-meal__slot"><?= icon($m['slot'] === 'lunch' ? 'sun' : 'moon', 'sm') ?><?= e(SLOTS[$m['slot']]) ?></span>
+                    <span class="k-meal__slot"><?= icon($m['slot'] === 'lunch' ? 'sun' : 'moon', 'sm') ?><?= e(SLOTS[$m['slot']]) ?><?php if ($m['recipe_id'] && !$m['ingredient_count']): ?><span class="meal-noing" title="Sans ingrédients : absent de la liste de courses"><?= icon('warn', 'sm') ?><span class="sr-only">sans ingrédients</span></span><?php endif; ?></span>
                     <?php if ($m['recipe_id']): ?>
                         <a href="<?= e(url('/recipes/' . (int) $m['recipe_id'])) ?>" class="k-meal__name"><?= e($name) ?></a>
                     <?php else: ?>
@@ -39,7 +39,6 @@ $justSwapped = in_array($ds, $swapped ?? [], true);
                     <?php endif; ?>
                     <span class="k-meal__sub">
                         <?php if ($m['servings']): ?><span><?= icon('user', 'sm') ?> <?= (int) $m['servings'] ?> pers.</span><?php endif; ?>
-                        <?php if ($m['recipe_id'] && !$m['ingredient_count']): ?><span class="meal-warn" title="Sans ingrédients : absent de la liste de courses"><?= icon('warn', 'sm') ?>sans ingrédients</span><?php endif; ?>
                         <?php if ($m['notes']): ?><span class="meal-note"><?= e($m['notes']) ?></span><?php endif; ?>
                     </span>
                     <details class="meal-edit">
@@ -72,10 +71,9 @@ $justSwapped = in_array($ds, $swapped ?? [], true);
                 </div>
             </article>
         <?php endforeach; ?>
-        <?php if (!$dayMeals): ?><p class="k-meta day-empty">Rien de prévu</p><?php endif; ?>
 
         <details class="k-addmeal k-noprint">
-            <summary class="k-addmeal__btn"><?= icon('plus', 'sm') ?>Ajouter un repas</summary>
+            <summary class="k-addmeal__btn"><?= icon('plus', 'sm') ?><?= $dayMeals ? 'Ajouter un repas' : 'Rien de prévu · ajouter un repas' ?></summary>
             <form method="post" action="<?= e(url('/meals/add')) ?>" class="k-add">
                 <?= csrf_field() ?><input type="hidden" name="date" value="<?= e($ds) ?>">
                 <input class="k-input" type="text" name="label" list="recipe-list" maxlength="200" autocomplete="off" required
