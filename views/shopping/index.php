@@ -10,12 +10,15 @@ $complete = $total > 0 && $done === $total;
 <div class="page-head k-noprint">
     <div>
         <h1 class="page-title">Courses</h1>
-        <p class="k-muted">Semaine du <?= e(fmt_week_range($monday)) ?> · <span class="shop-household"><?= icon('home', 'sm') ?><?= e($list['household']) ?></span></p>
+        <p class="page-head__sub">Semaine du <?= e(fmt_week_range($monday)) ?> · <span class="shop-household"><?= icon('home', 'sm') ?><?= e($list['household']) ?></span></p>
     </div>
     <div class="page-head__actions">
-        <a class="k-iconbtn k-iconbtn--tint" href="<?= e(url('/shopping', ['d' => ymd($prev)])) ?>" aria-label="Semaine précédente"><?= icon('left') ?></a>
-        <a class="k-btn k-btn--secondary k-btn--sm" href="<?= e(url('/shopping')) ?>">Cette semaine</a>
-        <a class="k-iconbtn k-iconbtn--tint" href="<?= e(url('/shopping', ['d' => ymd($next)])) ?>" aria-label="Semaine suivante"><?= icon('right') ?></a>
+        <?php $isThis = $d === ymd(monday_of(today())); ?>
+        <div class="k-btn-group" role="group" aria-label="Changer de semaine">
+            <a class="k-iconbtn" href="<?= e(url('/shopping', ['d' => ymd($prev)])) ?>" aria-label="Semaine précédente"><?= icon('left') ?></a>
+            <a class="k-btn<?= $isThis ? ' is-current' : '' ?>" href="<?= e(url('/shopping')) ?>" <?= $isThis ? 'aria-current="true"' : '' ?>>Cette semaine</a>
+            <a class="k-iconbtn" href="<?= e(url('/shopping', ['d' => ymd($next)])) ?>" aria-label="Semaine suivante"><?= icon('right') ?></a>
+        </div>
         <details class="more">
             <summary class="k-iconbtn k-iconbtn--tint" aria-label="Plus d'actions"><?= icon('more') ?></summary>
             <div class="more-menu k-card k-card--raised">
@@ -54,24 +57,21 @@ $complete = $total > 0 && $done === $total;
             <?php endif; ?>
         </div>
 
-        <details class="k-details add-item">
-            <summary><?= icon('plus') ?>Ajouter un article<?= icon('down') ?></summary>
-            <div class="k-details__body">
-                <form method="post" action="<?= e(url('/shopping/extra')) ?>" class="stack">
-                    <?= csrf_field() ?><input type="hidden" name="d" value="<?= e($d) ?>">
-                    <div class="k-field"><label class="k-label" for="x-name">Article</label>
-                        <input class="k-input" id="x-name" name="name" required maxlength="150" placeholder="Papier toilette" autocomplete="off"></div>
-                    <div class="row-form">
-                        <div class="k-field"><label class="k-label" for="x-qty">Quantité</label>
-                            <input class="k-input" id="x-qty" name="quantity" maxlength="50" placeholder="2" autocomplete="off"></div>
-                        <div class="k-field grow"><label class="k-label" for="x-aisle">Rayon</label>
-                            <span class="k-selectwrap"><select class="k-select" id="x-aisle" name="aisle"><option value="">Automatique</option>
-                                <?php foreach (AISLES as $a): ?><option><?= e($a) ?></option><?php endforeach; ?></select><?= icon('down', 'sm') ?></span></div>
-                    </div>
-                    <button class="k-btn k-btn--primary k-btn--block"><?= icon('plus') ?>Ajouter</button>
-                </form>
+        <form method="post" action="<?= e(url('/shopping/extra')) ?>" class="quick-add k-card">
+            <?= csrf_field() ?><input type="hidden" name="d" value="<?= e($d) ?>">
+            <div class="quick-add__row">
+                <label class="sr-only" for="x-name">Article à ajouter</label>
+                <input class="k-input" id="x-name" name="name" required maxlength="150" placeholder="Ajouter un article…" autocomplete="off">
+                <button class="k-iconbtn k-iconbtn--tint quick-add__btn" aria-label="Ajouter l'article"><?= icon('plus') ?></button>
             </div>
-        </details>
+            <div class="quick-add__row quick-add__opts">
+                <label class="sr-only" for="x-qty">Quantité</label>
+                <input class="k-input" id="x-qty" name="quantity" maxlength="50" placeholder="Quantité" autocomplete="off">
+                <label class="sr-only" for="x-aisle">Rayon</label>
+                <span class="k-selectwrap"><select class="k-select" id="x-aisle" name="aisle"><option value="">Rayon automatique</option>
+                    <?php foreach (AISLES as $a): ?><option><?= e($a) ?></option><?php endforeach; ?></select><?= icon('down', 'sm') ?></span>
+            </div>
+        </form>
     </div>
 
     <div class="shop-alerts k-noprint">

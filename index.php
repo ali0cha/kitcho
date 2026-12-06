@@ -36,6 +36,7 @@ $routes = [
     ['GET',      '#^/recipes$#',                  'recipes_index'],
     ['GET|POST', '#^/recipes/new$#',              'recipes_new'],
     ['POST',     '#^/recipes/import$#',           'recipes_import'],
+    ['GET',      '#^/recipes/import$#',           'recipes_import_page'],
     ['GET|POST', '#^/recipes/import-url$#',       'recipes_import_url'],
     ['GET|POST', '#^/recipes/import-text$#',      'recipes_import_text'],
     ['POST',     '#^/recipes/(\d+)/refetch$#',    'recipes_refetch'],

@@ -258,6 +258,14 @@ function recipes_import(): void
 // ---------------------------------------------------------------- export / import de fichier
 
 /** Recettes du foyer au format d'export Kitcho (avec ingrédients, étapes, visibilité publique et mois de saison choisis à la main). */
+/** Page Importer, onglets « Liste de plats » et « Fichier » (les onglets Lien et Texte ont leur propre page). */
+function recipes_import_page(): void
+{
+    require_household();
+    $tab = input_str('tab') === 'fichier' ? 'fichier' : 'liste';
+    render('recipes/import_more', ['title' => 'Importer des recettes', 'tab' => $tab]);
+}
+
 function recipes_export_list(int $hid): array
 {
     $recipes = db_all('SELECT id, name, category, url, notes, servings, prep_minutes, cook_minutes, total_minutes, favorite, auto_ok, is_public, season_months FROM recipes WHERE household_id = ? ORDER BY name', [$hid]);

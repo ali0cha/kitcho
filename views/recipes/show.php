@@ -17,9 +17,6 @@
     <div class="page-head__actions">
         <?php if ($own): ?>
         <a class="k-btn k-btn--secondary k-btn--sm" href="<?= e(url('/recipes/' . (int) $r['id'] . '/edit')) ?>"><?= icon('edit', 'sm') ?>Modifier</a>
-        <form method="post" action="<?= e(url('/recipes/' . (int) $r['id'] . '/delete')) ?>" class="inline" data-confirm="Supprimer cette recette ?">
-            <?= csrf_field() ?><button class="k-btn k-btn--danger-o k-btn--sm"><?= icon('trash', 'sm') ?>Supprimer</button>
-        </form>
         <?php endif; ?>
     </div>
 </div>
