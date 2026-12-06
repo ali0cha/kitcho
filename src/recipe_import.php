@@ -817,7 +817,7 @@ function import_to_form(array $p, string $url, array $household): array
 
     $recipe = [
         'name' => $name, 'category' => import_guess_category($name, array_column($rows, 'name'), $p['category'], $p['keywords']),
-        'url' => mb_substr(import_clean_link($url), 0, 500), 'notes' => $notes !== '' ? $notes : null,
+        'url' => $url !== '' ? mb_substr(import_clean_link($url), 0, 500) : null, 'notes' => $notes !== '' ? $notes : null,
         'servings' => $p['servings'] ?? (int) $household['default_servings'],
         'prep_minutes' => $p['prep'], 'cook_minutes' => $p['cook'], 'total_minutes' => $p['total'],
         'favorite' => 0, 'auto_ok' => 1,

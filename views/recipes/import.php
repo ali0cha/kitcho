@@ -10,7 +10,10 @@
                    placeholder="https://www.marmiton.org/recettes/…" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
             <p class="k-help">Collez le lien d'une recette : Kitcho lit la page et reconnaît le titre, les ingrédients, les étapes de préparation, les durées et le nombre de portions. Vous pouvez tout vérifier et corriger avant d'enregistrer.</p>
         </div>
-        <div><button class="k-btn k-btn--primary" data-busy="Lecture de la page…"><?= icon('down') ?>Importer la recette</button></div>
+        <div class="row-form">
+            <button class="k-btn k-btn--primary" data-busy="Lecture de la page…"><?= icon('down') ?>Importer la recette</button>
+            <a class="k-btn k-btn--ghost" href="<?= e(url('/recipes/import-text')) ?>">Coller le texte à la place</a>
+        </div>
     </form>
 </section>
 
