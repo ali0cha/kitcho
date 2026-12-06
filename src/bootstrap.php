@@ -53,6 +53,7 @@ require SRC . '/ics.php';
 require SRC . '/schema.php';
 require SRC . '/steps.php';
 require SRC . '/recipe_import.php';
+require SRC . '/recipe_text_import.php';
 
 if (!defined('SKIP_SCHEMA_ENSURE')) {
     schema_ensure();

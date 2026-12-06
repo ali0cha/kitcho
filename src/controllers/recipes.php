@@ -522,6 +522,46 @@ function recipes_import_url(): void
     ]);
 }
 
+/** Importer une recette collée en texte : lecture du texte, puis formulaire prérempli à vérifier (rien n'est enregistré avant). */
+function recipes_import_text(): void
+{
+    $hh = require_household();
+    $hid = (int) $hh['id'];
+    $text = trim((string) ($_POST['text'] ?? ''));
+    $page = ['title' => 'Importer une recette collée', 'text' => $text];
+    if (!is_post()) {
+        render('recipes/import_text', $page);
+        return;
+    }
+    csrf_verify();
+    if (mb_strlen($text) < 20) {
+        flash('error', 'Collez le texte de la recette : titre, ingrédients et préparation.');
+        render('recipes/import_text', $page);
+        return;
+    }
+    $parsed = text_import_parse($text);
+    $f = import_to_form($parsed, '', $hh);
+    if (!$f['counts']['ingredients'] && !$f['counts']['steps']) {
+        flash('error', "Aucun ingrédient ni étape reconnus dans ce texte. Vérifiez qu'il contient une liste d'ingrédients et la préparation.");
+        render('recipes/import_text', $page);
+        return;
+    }
+    if ($parsed['guessed']) {
+        $f['warnings'][] = "Le texte n'a pas d'intertitres « Ingrédients » / « Préparation » : Kitcho a deviné ce qui est un ingrédient et ce qui est une étape. Relisez bien.";
+    }
+    if ($parsed['servings'] === null) {
+        $f['warnings'][] = "Nombre de personnes non trouvé : " . (int) $f['recipe']['servings'] . ' par défaut, à ajuster.';
+    }
+    $extra = [];
+    if ($f['recipe']['name'] !== '' && ($sim = find_similar_recipe(db_all('SELECT id, name FROM recipes WHERE household_id = ?', [$hid]), $f['recipe']['name']))) {
+        $extra[] = 'Une recette proche existe déjà : « ' . $sim['recipe']['name'] . ' ».';
+    }
+    render('recipes/form', [
+        'title' => 'Vérifier la recette importée', 'recipe' => $f['recipe'], 'ingText' => $f['ingText'], 'stepsText' => $f['stepsText'],
+        'id' => null, 'action' => url('/recipes/new'), 'notice' => import_notice($f, 'le texte collé', $extra),
+    ]);
+}
+
 /**
  * « Récupérer depuis le lien » sur une recette existante : relit la page d'origine et propose ce qui manque
  * (ingrédients, étapes, temps, description). Rien n'est écrasé et rien n'est enregistré avant validation.
