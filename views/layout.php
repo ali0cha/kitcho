@@ -71,13 +71,9 @@ if ($flashList) {
             <?php elseif ($hh): ?>
                 <span class="k-muted hide-sm"><?= e($hh['name']) ?></span>
             <?php endif; ?>
-            <a class="user-link" href="<?= e(url('/profile')) ?>" aria-label="Mon profil">
-                <?= icon('user') ?><span class="hide-sm"><?= e($user['name']) ?></span>
+            <a class="user-link" href="<?= e(url('/profile')) ?>" aria-label="Mon profil" <?= str_starts_with($here, url('/profile')) ? 'aria-current="page"' : '' ?>>
+                <span class="user-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(trim($user['name']) ?: '?', 0, 1))) ?></span><span class="hide-sm"><?= e($user['name']) ?></span>
             </a>
-            <form method="post" action="<?= e(url('/logout')) ?>" class="inline">
-                <?= csrf_field() ?>
-                <button class="k-iconbtn" aria-label="Déconnexion" title="Déconnexion"><?= icon('logout') ?></button>
-            </form>
         <?php endif; ?>
     </div>
 </header>

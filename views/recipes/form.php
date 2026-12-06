@@ -14,8 +14,9 @@
             <?php if (!empty($notice['items'])): ?><ul class="plain import-notes"><?php foreach ($notice['items'] as $it): ?><li><?= e($it) ?></li><?php endforeach; ?></ul><?php endif; ?></div>
     </div>
 <?php endif; ?>
-<form method="post" action="<?= e($action ?? '') ?>" class="k-card k-card--pad stack">
+<form method="post" action="<?= e($action ?? '') ?>" class="recipe-form">
     <?= csrf_field() ?>
+    <div class="recipe-form__main k-card k-card--pad stack">
     <div class="grid-form">
         <div class="k-field span-2"><label class="k-label" for="r-name">Nom</label>
             <input class="k-input" id="r-name" name="name" value="<?= e($recipe['name']) ?>" required maxlength="200" autofocus></div>
@@ -29,6 +30,16 @@
         <div class="k-field span-2"><label class="k-label" for="r-url">Lien (site, vidéo…)</label>
             <input class="k-input" id="r-url" type="url" name="url" value="<?= e($recipe['url'] ?? '') ?>" maxlength="500" placeholder="https://…"></div>
     </div>
+    <div class="k-field"><label class="k-label" for="r-ing">Ingrédients</label>
+        <textarea class="k-textarea" id="r-ing" name="ingredients" rows="9" placeholder="400 g tomates pelées&#10;1 oignon&#10;2 gousses d'ail&#10;250 g pâtes"><?= e($ingText) ?></textarea>
+        <p class="k-help">Un par ligne, quantité d'abord : « 200 g pâtes », « 1/2 c. à café de sel ». Rayon forcé avec « ; Crèmerie » en fin de ligne.</p></div>
+    <div class="k-field"><label class="k-label" for="r-steps">Préparation</label>
+        <textarea class="k-textarea" id="r-steps" name="steps" rows="10" placeholder="Préchauffez le four à 180 °C.&#10;&#10;Mélangez la farine et le sucre dans un saladier.&#10;&#10;Enfournez 35 minutes."><?= e($stepsText ?? '') ?></textarea>
+        <p class="k-help">Une étape par paragraphe (ligne vide entre deux). « # Pour la pâte » crée un intertitre.</p></div>
+    </div>
+
+    <div class="recipe-form__side k-card k-card--pad stack">
+    <h2 class="recipe-form__h">Durées (minutes)</h2>
     <div class="grid-time">
         <div class="k-field"><label class="k-label" for="r-prep">Préparation</label>
             <input class="k-input" id="r-prep" type="number" name="prep_minutes" min="1" max="4320" value="<?= e((string) ($recipe['prep_minutes'] ?? '')) ?>" inputmode="numeric"></div>
@@ -37,13 +48,7 @@
         <div class="k-field"><label class="k-label" for="r-total">Total</label>
             <input class="k-input" id="r-total" type="number" name="total_minutes" min="1" max="4320" value="<?= e((string) ($recipe['total_minutes'] ?? '')) ?>" inputmode="numeric" placeholder="auto"></div>
     </div>
-    <p class="k-help time-help">Durées en minutes. « Total » est calculé tout seul (préparation + cuisson) si vous le laissez vide.</p>
-    <div class="k-field"><label class="k-label" for="r-ing">Ingrédients</label>
-        <textarea class="k-textarea" id="r-ing" name="ingredients" rows="9" placeholder="400 g tomates pelées&#10;1 oignon&#10;2 gousses d'ail&#10;250 g pâtes"><?= e($ingText) ?></textarea>
-        <p class="k-help">Un ingrédient par ligne : « 200 g pâtes », « 2 oignons », « 1/2 c. à café de sel », « sel ; Épicerie ». Le rayon est deviné ; ajoutez « ; Crèmerie » en fin de ligne pour le forcer. Rayons : <?= e(implode(', ', AISLES)) ?>.</p></div>
-    <div class="k-field"><label class="k-label" for="r-steps">Préparation (étapes)</label>
-        <textarea class="k-textarea" id="r-steps" name="steps" rows="10" placeholder="Préchauffez le four à 180 °C.&#10;&#10;Mélangez la farine et le sucre dans un saladier.&#10;&#10;Enfournez 35 minutes."><?= e($stepsText ?? '') ?></textarea>
-        <p class="k-help">Une étape par paragraphe, séparés par une ligne vide. Les numéros sont ajoutés tout seuls. Une ligne commençant par « # » devient un intertitre (« # Pour la pâte »).</p></div>
+    <p class="k-help time-help">Total vide = préparation + cuisson.</p>
     <div class="k-field"><label class="k-label" for="r-notes">Notes</label>
         <textarea class="k-textarea" id="r-notes" name="notes" rows="3"><?= e($recipe['notes'] ?? '') ?></textarea></div>
     <fieldset class="k-fieldset season-field">
@@ -56,14 +61,22 @@
                 </label>
             <?php endforeach; ?>
         </div>
-        <p class="k-help">Laissez vide : Kitcho déduit la saison des fruits et légumes frais de la recette. Cochez les mois pour la fixer vous-même (une soupe d'hiver, un plat d'été…) ; cela remplace le calcul.</p>
+        <p class="k-help">Vide : déduite des fruits et légumes de la recette.</p>
     </fieldset>
+    <h2 class="recipe-form__h">Options</h2>
     <label class="k-check"><input type="checkbox" name="favorite" value="1" <?= $recipe['favorite'] ? 'checked' : '' ?>>Favori (proposé plus souvent)</label>
     <label class="k-check"><input type="checkbox" name="auto_ok" value="1" <?= $recipe['auto_ok'] ? 'checked' : '' ?>>Proposer dans la génération automatique</label>
-    <label class="k-check"><input type="checkbox" name="is_public" value="1" <?= !empty($recipe['is_public']) ? 'checked' : '' ?>>Recette publique : visible par les autres foyers de Kitcho</label>
-    <p class="k-help">Les autres foyers pourront la consulter (nom de votre foyer, ingrédients, étapes, lien) et en faire une copie ; vos notes restent privées et ils ne peuvent pas la modifier. Décochez pour la retirer.</p>
-    <div class="row-form">
+    <label class="k-check"><input type="checkbox" name="is_public" value="1" <?= !empty($recipe['is_public']) ? 'checked' : '' ?>>Publique : visible par les autres foyers</label>
+    <p class="k-help">Ils peuvent la consulter et la copier, pas la modifier. Vos notes restent privées.</p>
+    </div>
+
+    <div class="recipe-form__bar">
         <button class="k-btn k-btn--primary">Enregistrer</button>
         <a class="k-btn k-btn--secondary" href="<?= e(url($id ? '/recipes/' . $id : '/recipes')) ?>">Annuler</a>
     </div>
 </form>
+<?php if ($id !== null): ?>
+    <form method="post" action="<?= e(url('/recipes/' . (int) $id . '/delete')) ?>" class="recipe-delete" data-confirm="Supprimer cette recette ? Les repas déjà planifiés gardent leur nom.">
+        <?= csrf_field() ?><button class="k-btn k-btn--danger-o k-btn--sm"><?= icon('trash', 'sm') ?>Supprimer la recette</button>
+    </form>
+<?php endif; ?>
