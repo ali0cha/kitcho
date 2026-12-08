@@ -69,6 +69,9 @@ function planning_week(): void
         'byDate'   => $byDate,
         'meals'    => count($rows),
         'recipes'  => db_all('SELECT id, name, category FROM recipes WHERE household_id = ? ORDER BY name', [$hid]),
+        'genOwn'   => (int) db_val('SELECT COUNT(*) FROM recipes WHERE household_id = ? AND auto_ok = 1', [$hid]),
+        'genCommunity' => count(community_eligible_recipes($hid)),
+        'genFilled' => generator_filled_slots($hid, $monday),
         'share'    => $share ? $share + ['link' => abs_url('/s/' . $share['token'])] : null,
     ]);
 }
@@ -303,16 +306,36 @@ function week_generate(): void
     $slot = isset(SLOTS[input_str('slot')]) ? input_str('slot') : 'dinner';
     $avoid = max(0, min(12, (int) input_int('avoid_weeks', 3)));
     $minVeg = max(0, min(7, (int) input_int('min_veg', 0)));
+    $weeks = max(1, min(2, (int) input_int('weeks', 1)));
+    $useCommunity = input_str('community') === '1';
+    $communityMax = $useCommunity ? max(1, min(6, (int) input_int('community_max', 2))) : 0;
+    $people = input_int('people');
+    $people = $people !== null && $people >= 1 && $people <= 30 ? $people : null;
+    if ($people === (int) $hh['default_servings']) {
+        $people = null; // on suit le nombre de personnes du foyer, même s'il change plus tard
+    }
     if (!$days) {
         flash('error', 'Cochez au moins un jour à remplir.');
         redirect_week($monday);
     }
-    if (!(int) db_val('SELECT COUNT(*) FROM recipes WHERE household_id = ? AND auto_ok = 1', [$hh['id']])) {
-        flash('error', "Ajoutez d'abord des recettes pour pouvoir générer un menu.");
+    $replace = input_str('replace') === '1';
+    $check = generation_check((int) $hh['id'], $monday, $weeks, $days, $slot, $replace, $communityMax);
+    if ($check['needed'] > 0 && !$check['ok']) {
+        flash('error', 'Pas assez de recettes pour ' . $check['needed'] . ' ' . plural($check['needed'], 'repas', 'repas') . ' : il en faut au moins ' . $check['needed'] . ' et vous en avez ' . $check['usable']
+            . '. Retirez des jours, ajoutez des recettes' . ($useCommunity ? '' : ' ou incluez celles de la communauté') . '.');
         redirect_week($monday);
     }
-    $n = generate_week((int) $hh['id'], (int) current_user()['id'], $monday, $days, $slot, $avoid, $minVeg, input_str('replace') === '1', input_str('seasonal') === '1', $report);
-    flash($n ? 'success' : 'info', $n ? "$n " . plural($n, 'repas généré', 'repas générés') . '.' : 'Rien à générer : les créneaux choisis sont déjà remplis.');
+    $n = generate_weeks((int) $hh['id'], (int) current_user()['id'], $monday, $weeks, $days, $slot, $avoid, $minVeg, $replace, input_str('seasonal') === '1', $communityMax, $report, $people);
+    $scope = $weeks > 1 ? ' sur ' . $weeks . ' semaines' : '';
+    flash($n ? 'success' : 'info', $n ? "$n " . plural($n, 'repas généré', 'repas générés') . $scope . '.' : 'Rien à générer : les créneaux choisis sont déjà remplis.');
+    if ($n && $weeks > 1 && ($report['weeks'][1] ?? 0) > 0) {
+        flash('info', 'La semaine suivante est planifiée aussi : utilisez la flèche → en haut de la page.');
+    }
+    if (!empty($report['copied'])) {
+        $names = array_map(fn($x) => '« ' . $x . ' »', $report['copied']);
+        $one = count($names) === 1;
+        flash('info', ($one ? 'Recette de la communauté ajoutée' : 'Recettes de la communauté ajoutées') . ' à vos recettes : ' . implode(', ', $names) . '. Vous pouvez ' . ($one ? 'la modifier ou la supprimer' : 'les modifier ou les supprimer') . ' depuis la page Recettes.');
+    }
     if ($n && !empty($report['similar'])) {
         flash('info', 'Votre choix de recettes est trop limité pour tout varier : ' . $report['similar'] . ' ' . plural((int) $report['similar'], 'repas ressemble', 'repas se ressemblent') . ' à un autre (même plat de base ou mêmes ingrédients). Ajoutez des recettes différentes pour plus de variété.');
     }

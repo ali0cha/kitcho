@@ -120,14 +120,7 @@ function recipes_copy(int $id): void
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        $newId = db_insert('recipes', [
-            'household_id' => $hh['id'], 'name' => $r['name'], 'category' => $r['category'], 'url' => $r['url'],
-            'servings' => $r['servings'], 'prep_minutes' => $r['prep_minutes'], 'cook_minutes' => $r['cook_minutes'],
-            'total_minutes' => $r['total_minutes'], 'favorite' => 0, 'auto_ok' => 1, 'is_public' => 0, 'season_months' => $r['season_months'],
-            'source_id' => $r['id'], 'created_by' => current_user()['id'],
-        ]);
-        db_run('INSERT INTO recipe_ingredients (recipe_id, name, quantity, unit, aisle, position) SELECT ?, name, quantity, unit, aisle, position FROM recipe_ingredients WHERE recipe_id = ?', [$newId, $id]);
-        db_run('INSERT INTO recipe_steps (recipe_id, position, kind, text) SELECT ?, position, kind, text FROM recipe_steps WHERE recipe_id = ?', [$newId, $id]);
+        $newId = recipe_copy_into_household($id, (int) $hh['id'], (int) current_user()['id']);
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();

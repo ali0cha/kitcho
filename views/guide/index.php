@@ -112,12 +112,22 @@ $note = fn(string $html): string => '<div class="gd-note">' . icon('info', 'sm')
             <p>Ouvrez le volet « Générer le menu de la semaine » sur la page Semaine, réglez les options, puis touchez <b>Générer</b>.</p>
             <ol class="gd-legend">
                 <li><b>Jours à remplir.</b> Lundi à vendredi sont cochés par défaut ; touchez un jour pour l'ajouter ou le retirer.</li>
+                <li><b>Période.</b> « Cette semaine » ou « Cette semaine et la suivante » : les mêmes jours sont remplis sur les deux semaines, d'un seul coup.</li>
                 <li><b>Repas.</b> Déjeuner ou dîner (dîner par défaut). Pour remplir les deux, générez deux fois.</li>
+                <li><b>Personnes.</b> Pour combien de personnes cuisiner ; c'est le nombre du foyer par défaut. Les quantités de la liste de courses suivent ce nombre.</li>
                 <li><b>Éviter les plats faits récemment.</b> Écarte les recettes déjà planifiées ces dernières semaines (3 par défaut, de « aucune restriction » à 6 semaines).</li>
-                <li><b>Végétariens minimum.</b> Le nombre minimal de repas végétariens dans la sélection.</li>
                 <li><b>Recettes de saison.</b> Privilégie les recettes dont les fruits et légumes sont de saison ce mois-ci.</li>
+                <li><b>Recettes de la communauté.</b> Inclut jusqu'à N recettes publiques d'autres foyers (voir plus bas).</li>
             </ol>
-            <p>La case « <b>Remplacer les repas déjà planifiés</b> » décide du sort de ce qui existe déjà sur ces créneaux : décochée, Kitcho ne remplit que les cases vides.</p>
+            <p>Sous la liste, le champ « <b>Végétariens minimum</b> » fixe le nombre minimal de repas végétariens, et la case « <b>Remplacer les repas déjà planifiés</b> » décide du sort de ce qui existe déjà sur ces créneaux : décochée, Kitcho ne remplit que les cases vides.</p>
+            <h3>Deux semaines d'un coup</h3>
+            <p>La seconde semaine tient compte de la première : un plat servi la semaine 1 n'est pas reproposé la semaine 2 tant que vos recettes le permettent. Tout est enregistré ensemble (ou rien). Pour voir la semaine suivante, utilisez la flèche → en haut de la page Semaine.</p>
+            <h3>Recettes de la communauté</h3>
+            <p>Les autres foyers peuvent rendre des recettes <b>publiques</b>. En cochant « Inclure des recettes de la communauté », vous laissez le générateur en glisser jusqu'à N (2 par défaut) dans votre menu. Seules les recettes <b>complètes</b> (au moins un ingrédient et une étape) sont proposées, jamais celles que vous avez déjà ou qui portent le même nom qu'une des vôtres. Les recettes retenues sont <b>copiées dans vos recettes</b> : vous pouvez les modifier ou les supprimer, et un message vous dit lesquelles ont été ajoutées.</p>
+            <?= $note("Vos <b>propres</b> recettes peuvent toujours être choisies, même sans ingrédients (le repère ⚠ vous le rappelle). La règle « complète » ne concerne que les recettes des autres foyers.") ?>
+            <h3>Quand le générateur se bloque</h3>
+            <p>Pour ne pas servir deux fois le même plat dans la période, Kitcho a besoin d'<b>au moins une recette par repas à créer</b>. En dessous, un encadré rouge vous le dit (« il en faut au moins 10 pour 10 repas et vous en avez 8 ») et le bouton Générer est grisé : retirez des jours, ajoutez des recettes ou incluez celles de la communauté. Le calcul suit vos choix en direct : jours, période, moment du repas, repas déjà planifiés (s'ils ne sont pas remplacés) et communauté. Tant que vous n'avez aucune recette, le volet reste verrouillé.</p>
+            <p>Entre une et une recette et demie par repas, un avertissement jaune prévient seulement : des plats reviendront probablement.</p>
             <h3>Comment il choisit</h3>
             <p>Kitcho varie toujours : pas deux plats trop proches l'un de l'autre, pas plus de deux fois du poulet, des pâtes ou du riz dans la semaine. Si un plat ne vous inspire pas, touchez ↻ sur son repas pour en obtenir un autre.</p>
             <?= $tip("Plus vous avez de recettes (une trentaine suffit), plus les menus sont variés. Importez d'abord vos plats habituels via « Liste de plats », puis complétez leurs ingrédients au fil de l'eau.") ?>
@@ -357,6 +367,10 @@ $note = fn(string $html): string => '<div class="gd-note">' . icon('info', 'sm')
         ],
         'La semaine et le menu' => [
             ["Le menu généré ne me plaît pas, que faire ?", "<p>Touchez <b>↻</b> sur un repas pour obtenir un autre plat, ou regénérez en cochant « Remplacer les repas déjà planifiés ». Vous pouvez aussi remplacer un repas à la main en le supprimant puis en ajoutant le plat voulu.</p>"],
+            ["Pourquoi le bouton « Générer » est-il grisé ?", "<p>Il faut au moins <b>une recette par repas à créer</b>. Si vous avez 8 recettes et demandez 10 repas, Kitcho se bloque et l'explique dans un encadré rouge. Retirez des jours, choisissez « Cette semaine » plutôt que deux semaines, ajoutez des recettes, ou cochez « Inclure des recettes de la communauté ».</p>"],
+            ["Pour combien de personnes le menu généré est-il calculé ?", "<p>Pour le nombre indiqué dans le champ <b>Personnes</b> du volet « Générer » (celui de votre foyer par défaut). Chaque repas créé garde ce nombre, et la liste de courses en tient compte. Vous pouvez le changer ensuite repas par repas.</p>"],
+            ["Peut-on générer le menu de deux semaines d'un coup ?", "<p>Oui : dans le volet « Générer », choisissez <b>Période → Cette semaine et la suivante</b>. Les mêmes jours sont remplis sur les deux semaines, et la seconde tient compte de la première pour éviter les redites. Passez à la semaine suivante avec la flèche →.</p>"],
+            ["À quoi sert « Inclure des recettes de la communauté » ?", "<p>À faire entrer dans votre menu des recettes que d'autres foyers ont rendues publiques. Seules celles qui ont <b>au moins un ingrédient et une étape</b> sont proposées. Celles qui sont retenues sont <b>copiées dans vos recettes</b> (modifiables, supprimables) ; vos propres recettes ne sont jamais écartées, même sans ingrédients. Si aucun foyer ne partage de recette complète, la case est grisée.</p>"],
             ["Pourquoi voit-on souvent les mêmes plats ?", "<p>Le générateur ne peut choisir que parmi vos recettes. Avec peu de recettes, les répétitions sont inévitables. Ajoutez-en (la « Liste de plats » va vite) et augmentez « Éviter les plats faits ces dernières… » à 4 ou 6 semaines.</p>"],
             ["Comment déplacer un repas vers un autre jour ?", "<p>Par <a href=\"#deplacer\">glisser-déposer</a> : appui long sur le repas, puis glissez-le sur le jour voulu. Sans glisser : « Modifier » sur le repas, puis changez la date, ou « Reporter au lendemain ».</p>"],
             ["Le glisser-déposer ne se déclenche pas sur mon téléphone.", "<p>Il faut un <b>appui long</b> d'environ une demi-seconde <i>sans bouger</i> le doigt, sur un repas ou l'en-tête d'un jour. Si votre doigt bouge trop tôt, Kitcho comprend que vous faites défiler la page. Un jour sans repas ne peut pas être saisi.</p>"],
