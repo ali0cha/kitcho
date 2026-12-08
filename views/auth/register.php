@@ -22,6 +22,8 @@
                 <input class="k-input" id="household" name="household" value="<?= e($old['household']) ?>" maxlength="100" placeholder="Ex. : La famille Dupont">
                 <p class="k-help">Facultatif. Vous pourrez inviter d'autres personnes ensuite.</p></div>
         <?php endif; ?>
+        <label class="k-check"><input type="checkbox" name="accept_terms" value="1" required>
+            <span>J'ai lu et j'accepte les <a href="<?= e(url('/conditions')) ?>" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="<?= e(url('/confidentialite')) ?>" target="_blank" rel="noopener">déclaration de confidentialité</a>.</span></label>
         <button class="k-btn k-btn--primary k-btn--block">Créer mon compte</button>
     </form>
     <p class="k-help">Déjà inscrit·e ? <a href="<?= e(url('/login')) ?>">Se connecter</a> · <a href="<?= e(url('/guide')) ?>">Guide d'utilisation</a></p>

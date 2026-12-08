@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/src/bootstrap.php';
-foreach (['auth', 'households', 'recipes', 'planning', 'shopping', 'pwa', 'onboarding', 'backup', 'guide'] as $c) {
+foreach (['auth', 'households', 'recipes', 'planning', 'shopping', 'pwa', 'onboarding', 'backup', 'guide', 'legal'] as $c) {
     require SRC . '/controllers/' . $c . '.php';
 }
 
@@ -14,6 +14,8 @@ $routes = [
     ['GET',      '#^/offline$#',                  'pwa_offline'],
     ['GET',      '#^/version$#',                  'app_version_json'],
     ['GET',      '#^/guide$#',                    'guide_index'],
+    ['GET',      '#^/confidentialite$#',          'legal_privacy'],
+    ['GET',      '#^/conditions$#',               'legal_terms'],
     ['GET|POST', '#^/login$#',                    'auth_login'],
     ['GET|POST', '#^/register$#',                 'auth_register'],
     ['POST',     '#^/logout$#',                   'auth_logout'],

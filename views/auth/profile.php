@@ -95,6 +95,7 @@
     <h2>Aide</h2>
     <p class="k-help">Le guide explique chaque écran pas à pas, avec des illustrations, et répond aux questions courantes.</p>
     <p><a class="k-btn k-btn--secondary" href="<?= e(url('/guide')) ?>"><?= icon('book', 'sm') ?>Ouvrir le guide d'utilisation</a></p>
+    <p class="k-help"><a href="<?= e(url('/confidentialite')) ?>">Confidentialité</a> · <a href="<?= e(url('/conditions')) ?>">Conditions d'utilisation</a></p>
 </section>
 <div class="grid-2">
 <section class="k-card k-card--pad">

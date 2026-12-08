@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS users (
     last_household_id INT UNSIGNED NULL,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_login_at DATETIME NULL,
+    terms_accepted_at DATETIME NULL,
+    terms_version VARCHAR(10) NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

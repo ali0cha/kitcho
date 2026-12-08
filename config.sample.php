@@ -8,6 +8,13 @@ return [
         'pass'    => '',
         'charset' => 'utf8mb4',
     ],
+    // Pages « Confidentialité » et « Conditions d'utilisation » : qui est derrière ce service et comment le joindre.
+    // contact_email : adresse affichée pour exercer ses droits (accès, suppression…) ; à défaut, un lien vers le site de l'éditeur.
+    'legal' => [
+        'publisher'     => 'aliocha.xyz',
+        'contact_email' => '',
+        'address'       => '',          // Facultatif : adresse postale de l'éditeur, affichée telle quelle.
+    ],
     'app' => [
         'name'              => 'Kitcho',
         // Inscription ouverte à tous ? Sinon, seules les invitations permettent de créer un compte.

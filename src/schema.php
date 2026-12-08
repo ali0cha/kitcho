@@ -13,6 +13,8 @@ const SCHEMA_COLUMNS = [
     ['recipes', 'source_id', 'INT UNSIGNED NULL'],
     ['recipes', 'season_months', 'SMALLINT UNSIGNED NULL'],
     ['households', 'seasonal_pref', 'TINYINT(1) NOT NULL DEFAULT 1'],
+    ['users', 'terms_accepted_at', 'DATETIME NULL'],
+    ['users', 'terms_version', 'VARCHAR(10) NULL'],
 ];
 
 /** Applique sql/schema.sql (idempotent) puis ajoute les colonnes manquantes. Retourne le nombre d'instructions exécutées. */
