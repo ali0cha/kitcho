@@ -58,7 +58,7 @@ $note = fn(string $html): string => '<div class="gd-note">' . icon('info', 'sm')
         <p><?= e($app) ?> repose sur trois choses : des <b>recettes</b> (avec leurs ingrédients), un <b>menu</b> de la semaine fait de ces recettes, et la <b>liste de courses</b> qui s'en déduit. Tout est partagé entre les membres d'un même <b>foyer</b> : chacun voit les mêmes recettes, le même menu et la même liste, en direct.</p>
         <h3>Les cinq étapes</h3>
         <ol>
-            <li><b>Créez votre compte</b> (adresse e-mail, nom, mot de passe d'au moins 8 caractères), ou ouvrez le lien d'invitation que l'on vous a envoyé : vous rejoignez alors directement le foyer de la personne qui vous invite.</li>
+            <li><b>Créez votre compte</b> (adresse e-mail, nom, mot de passe d'au moins 8 caractères), ou ouvrez le lien d'invitation que l'on vous a envoyé : vous rejoignez alors directement le foyer de la personne qui vous invite.<?php if ($canRegister): ?> Adresse d'inscription : <a href="<?= e(url('/register')) ?>"><?= e(preg_replace('#^https?://#', '', abs_url('/register'))) ?></a>.<?php endif; ?></li>
             <li><b>Créez votre foyer</b> si vous n'en avez pas encore (par exemple « La famille Dupont »).</li>
             <li><b>Ajoutez des recettes</b> : saisissez-en une, importez-en depuis un lien ou un texte collé, ou collez simplement une liste de vos plats habituels. <a href="#recettes">Voir la section Recettes</a>.</li>
             <li><b>Planifiez la semaine</b> : un clic sur « Générer le menu » (dès que vous avez assez de recettes), ou ajoutez les repas jour par jour. <a href="#semaine">Voir la section Semaine</a>.</li>
