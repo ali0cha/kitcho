@@ -41,6 +41,7 @@ $desc = 'Planifiez vos repas de la semaine en un clic, obtenez la liste de cours
 <header class="lp-top">
     <?= logo() ?>
     <nav class="lp-top__nav" aria-label="Accès">
+        <a class="k-btn k-btn--ghost k-btn--sm" href="<?= e(url('/guide')) ?>">Guide</a>
         <a class="k-btn k-btn--ghost k-btn--sm" href="<?= e(url('/login')) ?>">Se connecter</a>
         <?php if ($canRegister): ?><a class="k-btn k-btn--primary k-btn--sm" href="<?= e(url('/register')) ?>">Créer un compte</a><?php endif; ?>
     </nav>
@@ -210,7 +211,7 @@ $desc = 'Planifiez vos repas de la semaine en un clic, obtenez la liste de cours
 <footer class="lp-foot">
     <?= logo() ?>
     <p class="k-meta">Planifiez vos repas, partagez vos courses.</p>
-    <nav class="lp-foot__nav" aria-label="Liens"><a href="<?= e(url('/login')) ?>">Connexion</a><?php if ($canRegister): ?><a href="<?= e(url('/register')) ?>">Inscription</a><?php endif; ?></nav>
+    <nav class="lp-foot__nav" aria-label="Liens"><a href="<?= e(url('/guide')) ?>">Guide d'utilisation</a><a href="<?= e(url('/login')) ?>">Connexion</a><?php if ($canRegister): ?><a href="<?= e(url('/register')) ?>">Inscription</a><?php endif; ?></nav>
 </footer>
 </body>
 </html>
