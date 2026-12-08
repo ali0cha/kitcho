@@ -123,25 +123,11 @@ $isCurrentWeek = ymd($monday) === ymd(monday_of(today()));
 $pastDays = $isCurrentWeek ? array_values(array_filter($days, fn($x) => ymd($x) < $todayStr)) : [];
 $upcoming = array_values(array_filter($days, fn($x) => !$pastDays || ymd($x) >= $todayStr));
 ?>
-<?php if (!empty($swap)):
-    $swapDay = parse_date($swap);
-    $swapMeals = $byDate[$swap] ?? [];
-?>
-<div class="swap-bar k-noprint" role="status" id="swap-bar">
-    <?= icon('swap') ?>
-    <div class="swap-bar__text">
-        <b>Échanger <?= e(fmt_day($swapDay)) ?> avec…</b>
-        <span><?= $swapMeals ? e(implode(' · ', array_map(fn($m) => $m['recipe_name'] ?? $m['label'], $swapMeals))) : 'Aucun repas ce jour-là' ?></span>
-        <small>Touchez « Échanger avec… » sur le jour voulu.</small>
-    </div>
-    <a class="k-btn k-btn--ghost k-btn--sm" href="<?= e(url('/week', ['d' => ymd($monday)])) ?>">Annuler</a>
-</div>
-<?php endif; ?>
-<div class="week-grid<?= !empty($swap) ? ' is-swapping' : '' ?>">
+<div class="week-grid" data-dnd-week>
 <?php if ($pastDays):
     $pastMeals = array_sum(array_map(fn($x) => count($byDate[ymd($x)] ?? []), $pastDays));
 ?>
-    <details class="k-details past-days" id="passes"<?= !empty($swap) && $swap < $todayStr ? ' open' : '' ?>>
+    <details class="k-details past-days" id="passes">
         <summary><?= icon('week') ?>Jours écoulés
             <span class="k-meta"><?= count($pastDays) ?> <?= plural(count($pastDays), 'jour', 'jours') ?> · <?= (int) $pastMeals ?> <?= plural((int) $pastMeals, 'repas', 'repas') ?></span><?= icon('down') ?></summary>
         <div class="k-details__body">
@@ -154,7 +140,20 @@ $upcoming = array_values(array_filter($days, fn($x) => !$pastDays || ymd($x) >= 
 <?php foreach ($upcoming as $d) { require ROOT . '/views/partials/day_card.php'; } ?>
 </div>
 
-<form method="post" action="<?= e(url('/days/swap')) ?>" id="swap-form" class="sr-only" hidden>
+<?php /* Glisser-déposer (assets/app.js) : déplace ou échange les repas d'un jour vers un autre. */ ?>
+<form method="post" action="<?= e(url('/days/swap')) ?>" id="move-form" hidden>
     <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
-    <input type="hidden" name="a" value=""><input type="hidden" name="b" value="">
+    <input type="hidden" name="a" value=""><input type="hidden" name="b" value=""><input type="hidden" name="slots" value="both">
 </form>
+<dialog class="k-card k-card--raised move-dialog k-noprint" id="move-dialog" aria-labelledby="move-dialog-title">
+    <form method="dialog" class="stack">
+        <h2 id="move-dialog-title" class="move-dialog__title">Que faut-il échanger ?</h2>
+        <p class="k-help move-dialog__help" data-move-help></p>
+        <div class="move-dialog__choices">
+            <button class="k-btn k-btn--secondary" value="lunch" data-move-choice><?= icon('sun', 'sm') ?><span>Midi</span><small data-move-detail="lunch"></small></button>
+            <button class="k-btn k-btn--secondary" value="dinner" data-move-choice><?= icon('moon', 'sm') ?><span>Soir</span><small data-move-detail="dinner"></small></button>
+            <button class="k-btn k-btn--secondary" value="both" data-move-choice><?= icon('swap', 'sm') ?><span>Les deux</span><small>toute la journée</small></button>
+        </div>
+        <div><button class="k-btn k-btn--ghost k-btn--sm" value="cancel">Annuler</button></div>
+    </form>
+</dialog>

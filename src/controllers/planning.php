@@ -45,10 +45,7 @@ function planning_week(): void
     }
     $share = db_one('SELECT * FROM share_links WHERE household_id = ? AND week_start = ? ORDER BY id DESC LIMIT 1', [$hid, ymd($monday)]);
 
-    // Mode « Échanger » : ?swap=AAAA-MM-JJ désigne le jour de départ (il doit faire partie de la semaine affichée).
-    $swap = parse_date(input_str('swap'));
-    $swap = $swap && ymd(monday_of($swap)) === ymd($monday) ? ymd($swap) : null;
-    // Juste après un échange : ?sw=a,b fait ressortir brièvement les deux jours.
+    // Juste après un déplacement : ?sw=a,b fait ressortir brièvement les deux jours.
     $swapped = [];
     foreach (explode(',', input_str('sw')) as $x) {
         if ($dx = parse_date($x)) {
@@ -63,7 +60,6 @@ function planning_week(): void
 
     render('planning/week', [
         'idea'     => $idea,
-        'swap'     => $swap,
         'swapped'  => $swapped,
         'onboarding' => onboarding_card($hh, current_user()),
         'title'    => 'Semaine du ' . $monday->format('j') . ' ' . month_name($monday),
@@ -263,6 +259,10 @@ function meals_reroll(int $id): void
 }
 
 /** Intervertit tous les repas de deux jours (un jour vide « reçoit » simplement les repas de l'autre). */
+/**
+ * Glisser-déposer d'un jour sur un autre : échange les repas des moments choisis (midi, soir ou les deux) entre les deux jours.
+ * Un moment vide d'un côté devient un simple déplacement. Chaque repas garde son moment (un dîner reste un dîner).
+ */
 function days_swap(): void
 {
     $hh = require_household();
@@ -270,20 +270,23 @@ function days_swap(): void
     $a = parse_date(input_str('a'));
     $b = parse_date(input_str('b'));
     $back = parse_date(input_str('d')) ?? $a ?? today();
+    $choice = input_str('slots');
+    $slots = isset(SLOTS[$choice]) ? [$choice] : array_keys(SLOTS);     // 'both' ou rien : toute la journée
     if (!$a || !$b || ymd($a) === ymd($b)) {
-        flash('error', 'Choisissez deux jours différents à intervertir.');
+        flash('error', 'Choisissez deux jours différents.');
         redirect_week($back);
     }
     $st = db_run(
-        'UPDATE meals SET meal_date = IF(meal_date = ?, ?, ?) WHERE household_id = ? AND meal_date IN (?, ?)',
-        [ymd($a), ymd($b), ymd($a), $hh['id'], ymd($a), ymd($b)]
+        'UPDATE meals SET meal_date = IF(meal_date = ?, ?, ?) WHERE household_id = ? AND meal_date IN (?, ?) AND slot IN (' . in_clause($slots) . ')',
+        array_merge([ymd($a), ymd($b), ymd($a), $hh['id'], ymd($a), ymd($b)], $slots)
     );
     $n = $st->rowCount();
-    $names = fmt_day($a) . ' et ' . mb_strtolower(fmt_day($b));
+    $what = count($slots) > 1 ? 'Repas' : (SLOTS[$slots[0]] . 's');
+    $names = mb_strtolower(fmt_day($a)) . ' et ' . mb_strtolower(fmt_day($b));
     if ($n) {
-        flash('success', "$names intervertis (" . $n . ' ' . plural($n, 'repas', 'repas') . ' déplacés).');
+        flash('success', "$what du $names échangés.");
     } else {
-        flash('info', "Rien à intervertir : $names n'ont aucun repas.");
+        flash('info', "Rien à déplacer : aucun repas à ce moment-là le $names.");
     }
     header('Location: ' . url('/week', ['d' => ymd(monday_of($back)), 'sw' => ymd($a) . ',' . ymd($b)]) . '#d-' . ymd($b));
     exit;
