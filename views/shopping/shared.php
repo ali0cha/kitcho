@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="author" content="aliocha.xyz">
     <meta name="theme-color" content="#FBF5EA" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#17110E" media="(prefers-color-scheme: dark)">
     <meta name="robots" content="noindex, nofollow">
@@ -49,6 +50,7 @@
         </section>
     </div>
     <p class="k-meta center share-foot">Fait avec <?= e(config('app.name', 'Kitcho')) ?></p>
+    <?php require ROOT . '/views/partials/copyright.php'; ?>
 </main>
 </body>
 </html>

@@ -9,6 +9,7 @@ $desc = 'Planifiez vos repas de la semaine en un clic, obtenez la liste de cours
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="author" content="aliocha.xyz">
     <meta name="theme-color" content="#FBF5EA" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#17110E" media="(prefers-color-scheme: dark)">
     <title><?= e($title) ?></title>
@@ -212,6 +213,7 @@ $desc = 'Planifiez vos repas de la semaine en un clic, obtenez la liste de cours
     <?= logo() ?>
     <p class="k-meta">Planifiez vos repas, partagez vos courses.</p>
     <nav class="lp-foot__nav" aria-label="Liens"><a href="<?= e(url('/guide')) ?>">Guide d'utilisation</a><a href="<?= e(url('/login')) ?>">Connexion</a><?php if ($canRegister): ?><a href="<?= e(url('/register')) ?>">Inscription</a><?php endif; ?></nav>
+    <?php require ROOT . '/views/partials/copyright.php'; ?>
 </footer>
 </body>
 </html>

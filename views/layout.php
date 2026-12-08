@@ -23,6 +23,7 @@ if ($flashList) {
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="author" content="aliocha.xyz">
     <meta name="theme-color" content="#FFFDF8" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#211915" media="(prefers-color-scheme: dark)">
 <?php if (!empty($meta)):
@@ -112,6 +113,8 @@ if ($flashList) {
     <?php endforeach; ?>
     <?= $content ?>
 </main>
+
+<footer class="k-foot"><?php require ROOT . '/views/partials/copyright.php'; ?></footer>
 
 <?php if ($user && $hh): ?>
     <nav class="k-tabbar" aria-label="Navigation">
