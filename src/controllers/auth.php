@@ -76,10 +76,14 @@ function auth_register(): void
         if ($password !== (string) ($_POST['password2'] ?? '')) {
             $errors[] = 'Les deux mots de passe ne correspondent pas.';
         }
+        if (input_str('accept_terms') !== '1') {
+            $errors[] = "Pour créer un compte, acceptez les conditions d'utilisation et la déclaration de confidentialité.";
+        }
         if (!$errors) {
             $uid = db_insert('users', [
                 'email' => $old['email'], 'name' => $old['name'],
                 'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+                'terms_accepted_at' => date('Y-m-d H:i:s'), 'terms_version' => LEGAL_VERSION,
             ]);
             session_begin_login($uid, true);       // un nouveau compte reste connecté 30 jours, comme avant
             unset($_SESSION['hid']);
