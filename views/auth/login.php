@@ -19,4 +19,5 @@
     <?php if ($invite || config('app.allow_registration', true)): ?>
         <p class="k-help">Pas encore de compte ? <a href="<?= e(url('/register')) ?>">Créer un compte</a></p>
     <?php endif; ?>
+    <p class="k-help"><a href="<?= e(url('/guide')) ?>">Guide d'utilisation</a> : comment fonctionne Kitcho, avant même de vous inscrire.</p>
 </section>

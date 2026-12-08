@@ -24,5 +24,5 @@
         <?php endif; ?>
         <button class="k-btn k-btn--primary k-btn--block">Créer mon compte</button>
     </form>
-    <p class="k-help">Déjà inscrit·e ? <a href="<?= e(url('/login')) ?>">Se connecter</a></p>
+    <p class="k-help">Déjà inscrit·e ? <a href="<?= e(url('/login')) ?>">Se connecter</a> · <a href="<?= e(url('/guide')) ?>">Guide d'utilisation</a></p>
 </section>
