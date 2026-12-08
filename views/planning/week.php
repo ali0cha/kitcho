@@ -56,7 +56,7 @@ $todayStr = ymd(today());
     <?php endforeach; ?>
 </nav>
 
-<details class="k-details gen-panel" id="generer" <?= $meals === 0 ? 'open' : '' ?>>
+<details class="k-details gen-panel" id="generer">
     <summary><?= icon('spark') ?>Générer le menu de la semaine<?= icon('down') ?></summary>
     <div class="k-details__body">
         <form method="post" action="<?= e(url('/week/generate')) ?>" class="stack">
