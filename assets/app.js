@@ -201,30 +201,50 @@
         }
     }
 
-    // ------------------------------------------------------------------ semaine : indicateur du générateur
-    // Prévient avant de générer quand il y a trop peu de recettes utilisables pour le nombre de repas demandé.
+    // ------------------------------------------------------------------ semaine : disponibilité du générateur
+    // Le générateur n'est utilisable que s'il a au moins une recette par repas à créer : sinon le bouton est bloqué et on dit quoi faire.
+    // Entre 1 et 1,5 recette par repas, on prévient seulement (des plats reviendront). Le serveur refuse aussi le cas bloquant.
     (function () {
         var gen = $('[data-gen]');
         if (!gen) return;
-        var form = $('form', gen), hint = $('[data-gen-hint]', gen), text = $('[data-gen-hint-text]', gen);
+        var form = $('form', gen), hint = $('[data-gen-hint]', gen), text = $('[data-gen-hint-text]', gen), btn = $('[data-gen-submit]', gen);
+        if (!form || !hint || !text || !btn) return;
         var own = parseInt(gen.getAttribute('data-own'), 10) || 0, avail = parseInt(gen.getAttribute('data-community'), 10) || 0;
-        var comm = $('[data-gen-community]', gen), cmax = $('[data-gen-cmax]', gen);
-        if (!form || !hint || !text) return;
+        var filled = {};
+        try { filled = JSON.parse(gen.getAttribute('data-filled') || '{}'); } catch (e) { filled = {}; }
+        var comm = $('[data-gen-community]', gen), cmax = $('[data-gen-cmax]', gen), replace = form.elements['replace'];
         function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
         function update() {
-            var days = $$('input[name="days[]"]:checked', form).length;
+            var days = $$('input[name="days[]"]:checked', form).map(function (i) { return parseInt(i.value, 10); });
             var weeks = parseInt(form.elements['weeks'].value, 10) || 1;
-            var meals = days * weeks;
-            var extra = comm && comm.checked ? Math.min(avail, Math.max(1, parseInt(cmax && cmax.value, 10) || 2)) : 0;
+            var slotFilled = filled[form.elements['slot'].value] || [[], []];
+            var meals = 0;
+            for (var w = 0; w < weeks; w++) {
+                days.forEach(function (d) { if ((replace && replace.checked) || (slotFilled[w] || []).indexOf(d) === -1) meals++; });
+            }
+            var withComm = comm && comm.checked;
+            var extra = withComm ? Math.min(avail, Math.max(1, parseInt(cmax && cmax.value, 10) || 2)) : 0;
             var usable = own + extra;
-            if (!meals || usable >= meals * 1.5) { hint.hidden = true; return; }
-            var tip = avail && !(comm && comm.checked) ? ' ou incluez celles de la communauté' : '';
-            text.innerHTML = 'Vous avez <b>' + plural(usable, 'recette utilisable', 'recettes utilisables') + '</b> pour <b>' + meals +
-                '</b> repas : des plats reviendront probablement. Ajoutez des recettes' + tip + ' pour plus de variété.';
-            hint.hidden = false;
+            var tip = avail && !withComm ? ' ou incluez celles de la communauté' : '';
+            btn.disabled = false;
+            hint.hidden = true;
+            if (!days.length) { btn.disabled = true; return; }
+            if (!meals) return;
+            if (usable < meals) {
+                hint.className = 'k-banner k-banner--err gen-hint';
+                text.innerHTML = '<b>Pas assez de recettes.</b> Il en faut au moins ' + meals + ' pour ' + plural(meals, 'repas', 'repas') +
+                    ' et vous en avez ' + usable + '. Retirez des jours, ajoutez des recettes' + tip + '.';
+                hint.hidden = false;
+                btn.disabled = true;
+            } else if (usable < meals * 1.5) {
+                hint.className = 'k-banner k-banner--warn gen-hint';
+                text.innerHTML = 'Vous avez <b>' + plural(usable, 'recette utilisable', 'recettes utilisables') + '</b> pour <b>' + meals +
+                    '</b> repas : des plats reviendront probablement. Ajoutez des recettes' + tip + ' pour plus de variété.';
+                hint.hidden = false;
+            }
         }
         form.addEventListener('change', update);
-        if (cmax) cmax.addEventListener('input', update);
+        form.addEventListener('input', update);
         update();
     })();
 

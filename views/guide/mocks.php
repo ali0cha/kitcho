@@ -72,10 +72,10 @@ function guide_mock(string $name): string
                     <div class="mk-w"><span class="mk-sel">Cette semaine et la suivante<?= icon('down', 'sm') ?></span><?= mk_n(2, 'tr') ?></div>
                     <div class="mk-two">
                         <div><p class="mk-label">Repas</p><span class="mk-sel">Dîner<?= icon('down', 'sm') ?></span><?= mk_n(3, 'tr') ?></div>
-                        <div><p class="mk-label">Végétariens min.</p><span class="mk-sel">2</span><?= mk_n(5, 'tr') ?></div>
+                        <div><p class="mk-label">Personnes</p><span class="mk-sel">4</span><?= mk_n(4, 'tr') ?></div>
                     </div>
                     <p class="mk-label">Éviter les plats faits ces dernières…</p>
-                    <div class="mk-w"><span class="mk-sel">3 semaines<?= icon('down', 'sm') ?></span><?= mk_n(4, 'tr') ?></div>
+                    <div class="mk-w"><span class="mk-sel">3 semaines<?= icon('down', 'sm') ?></span><?= mk_n(5, 'tr') ?></div>
                     <p class="mk-check"><span class="mk-box is-on"><?= icon('check', 'sm') ?></span><?= icon('leaf', 'sm') ?>Recettes de saison<?= mk_n(6, 'r') ?></p>
                     <p class="mk-check"><span class="mk-box is-on"><?= icon('check', 'sm') ?></span><?= icon('user', 'sm') ?>Communauté (jusqu'à 2)<?= mk_n(7, 'r') ?></p>
                     <span class="mk-btn"><?= icon('spark', 'sm') ?>Générer</span>

@@ -176,7 +176,7 @@ function recipe_copy_into_household(int $sourceId, int $householdId, int $userId
  * @param string[] $copied reçoit les noms des recettes communautaires copiées dans le foyer
  * @return int nombre de repas créés
  */
-function generate_week_in_tx(int $householdId, int $userId, DateTimeImmutable $monday, array $dayIndexes, string $slot, int $avoidWeeks, int $minVeg, bool $replace, ?bool $seasonal, int $communityMax, array &$copied, int &$similar): int
+function generate_week_in_tx(int $householdId, int $userId, DateTimeImmutable $monday, array $dayIndexes, string $slot, int $avoidWeeks, int $minVeg, bool $replace, ?bool $seasonal, int $communityMax, array &$copied, int &$similar, ?int $servings = null): int
 {
     $days = week_days($monday);
     $targets = [];
@@ -216,7 +216,7 @@ function generate_week_in_tx(int $householdId, int $userId, DateTimeImmutable $m
         }
         db_insert('meals', [
             'household_id' => $householdId, 'meal_date' => $targets[$i], 'slot' => $slot,
-            'recipe_id' => $rid, 'created_by' => $userId,
+            'recipe_id' => $rid, 'servings' => $servings, 'created_by' => $userId,
         ]);
     }
     return count($picked);
@@ -228,10 +228,12 @@ function generate_week_in_tx(int $householdId, int $userId, DateTimeImmutable $m
  * donc les plats ne se répètent pas d'une semaine à l'autre tant que le choix de recettes le permet.
  * Jusqu'à $communityMax recettes publiques d'autres foyers (complètes) sont retenues au total, réparties sur les semaines ; elles sont alors copiées dans le foyer.
  *
+ * $servings : nombre de personnes des repas créés ; null = celui du foyer (qui reste suivi s'il change).
+ *
  * @param array|null $report reçoit ['weeks' => repas créés par semaine, 'similar' => choix ressemblants, 'copied' => noms des recettes copiées]
  * @return int nombre de repas créés
  */
-function generate_weeks(int $householdId, int $userId, DateTimeImmutable $monday, int $weeks, array $dayIndexes, string $slot, int $avoidWeeks, int $minVeg, bool $replace, ?bool $seasonal = null, int $communityMax = 0, ?array &$report = null): int
+function generate_weeks(int $householdId, int $userId, DateTimeImmutable $monday, int $weeks, array $dayIndexes, string $slot, int $avoidWeeks, int $minVeg, bool $replace, ?bool $seasonal = null, int $communityMax = 0, ?array &$report = null, ?int $servings = null): int
 {
     $weeks = max(1, min(2, $weeks));
     $report = ['weeks' => [], 'similar' => 0, 'copied' => []];
@@ -244,7 +246,7 @@ function generate_weeks(int $householdId, int $userId, DateTimeImmutable $monday
             $copied = [];
             // Le quota est réparti sur les semaines (la 1re n'accapare pas tout).
             $quota = (int) ceil($remaining / ($weeks - $w));
-            $n = generate_week_in_tx($householdId, $userId, $monday->modify('+' . $w . ' weeks'), $dayIndexes, $slot, $avoidWeeks, $minVeg, $replace, $seasonal, $quota, $copied, $report['similar']);
+            $n = generate_week_in_tx($householdId, $userId, $monday->modify('+' . $w . ' weeks'), $dayIndexes, $slot, $avoidWeeks, $minVeg, $replace, $seasonal, $quota, $copied, $report['similar'], $servings);
             $remaining -= count($copied);
             $report['weeks'][] = $n;
             $report['copied'] = array_merge($report['copied'], $copied);
@@ -259,6 +261,37 @@ function generate_weeks(int $householdId, int $userId, DateTimeImmutable $monday
 }
 
 /**
+ * Le générateur a-t-il assez de recettes pour ce qu'on lui demande ?
+ * « needed » = repas à créer (créneaux vides, ou tous si $replace) ; « usable » = recettes du foyer utilisables par le générateur
+ * + recettes communautaires qu'on l'autorise à ajouter. « ok » est faux sous 1 recette par repas ; « comfortable » est faux sous 1,5 par repas
+ * (des plats reviendront alors probablement).
+ *
+ * @return array{needed:int, usable:int, own:int, community:int, ok:bool, comfortable:bool}
+ */
+function generation_check(int $householdId, DateTimeImmutable $monday, int $weeks, array $dayIndexes, string $slot, bool $replace, int $communityMax): array
+{
+    $weeks = max(1, min(2, $weeks));
+    $needed = 0;
+    for ($w = 0; $w < $weeks; $w++) {
+        $days = week_days($monday->modify('+' . $w . ' weeks'));
+        foreach (array_unique($dayIndexes) as $i) {
+            if (!isset($days[$i])) {
+                continue;
+            }
+            $exists = (int) db_val('SELECT COUNT(*) FROM meals WHERE household_id = ? AND meal_date = ? AND slot = ?', [$householdId, ymd($days[$i]), $slot]);
+            if ($replace || !$exists) {
+                $needed++;
+            }
+        }
+    }
+    $own = (int) db_val('SELECT COUNT(*) FROM recipes WHERE household_id = ? AND auto_ok = 1', [$householdId]);
+    $community = $communityMax > 0 ? min($communityMax, count(community_eligible_recipes($householdId))) : 0;
+    $usable = $own + $community;
+    return ['needed' => $needed, 'usable' => $usable, 'own' => $own, 'community' => $community,
+        'ok' => $usable >= $needed, 'comfortable' => $usable >= $needed * 1.5];
+}
+
+/**
  * Remplit la semaine : un repas par jour coché dans $dayIndexes (0 = lundi).
  * @return int nombre de repas créés
  */
@@ -267,4 +300,21 @@ function generate_week(int $householdId, int $userId, DateTimeImmutable $monday,
     $n = generate_weeks($householdId, $userId, $monday, 1, $dayIndexes, $slot, $avoidWeeks, $minVeg, $replace, $seasonal, 0, $r);
     $report = ['similar' => $r['similar']];
     return $n;
+}
+
+/** Créneaux déjà remplis sur la semaine affichée et la suivante, pour le formulaire du générateur : [moment => [[jours de la semaine 1], [jours de la semaine 2]]], 0 = lundi. */
+function generator_filled_slots(int $householdId, DateTimeImmutable $monday): array
+{
+    $out = [];
+    foreach (array_keys(SLOTS) as $k) {
+        $out[$k] = [[], []];
+    }
+    $rows = db_all('SELECT meal_date, slot FROM meals WHERE household_id = ? AND meal_date BETWEEN ? AND ?', [$householdId, ymd($monday), ymd($monday->modify('+13 days'))]);
+    foreach ($rows as $r) {
+        $offset = (int) $monday->diff(parse_date($r['meal_date']))->format('%r%a');
+        if ($offset >= 0 && $offset < 14 && isset($out[$r['slot']]) && !in_array($offset % 7, $out[$r['slot']][intdiv($offset, 7)], true)) {
+            $out[$r['slot']][intdiv($offset, 7)][] = $offset % 7;
+        }
+    }
+    return $out;
 }

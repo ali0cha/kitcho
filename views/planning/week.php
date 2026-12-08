@@ -57,13 +57,16 @@ $todayStr = ymd(today());
 </nav>
 
 <?php
-// Garde-fou : trop peu de recettes utilisables pour le nombre de repas demandé → des plats reviendront.
-$genMealsDefault = 5;
-$genWarn = $genOwn < $genMealsDefault * 1.5;
+// Le générateur n'est utilisable que s'il a assez de recettes pour ce qu'on lui demande (vérifié en direct par app.js, et par le serveur).
+$genNone = $genOwn === 0 && !$genCommunity;
 ?>
-<details class="k-details gen-panel" id="generer" data-gen data-own="<?= (int) $genOwn ?>" data-community="<?= (int) $genCommunity ?>">
-    <summary><?= icon('spark') ?>Générer le menu de la semaine<?= icon('down') ?></summary>
+<details class="k-details gen-panel" id="generer" data-gen data-own="<?= (int) $genOwn ?>" data-community="<?= (int) $genCommunity ?>" data-filled="<?= e(json_encode($genFilled)) ?>">
+    <summary><?= icon($genNone ? 'lock' : 'spark') ?>Générer le menu de la semaine<?= icon('down') ?></summary>
     <div class="k-details__body">
+        <?php if ($genNone): ?>
+            <div class="k-banner k-banner--off" role="note"><?= icon('lock') ?><div class="k-banner__body"><b>Pas encore disponible</b>Le générateur a besoin de recettes pour composer un menu. Ajoutez-en quelques-unes, il s'activera tout seul.</div></div>
+            <p><a class="k-btn k-btn--primary" href="<?= e(url('/recipes/new')) ?>"><?= icon('plus') ?>Ajouter une recette</a></p>
+        <?php else: ?>
         <form method="post" action="<?= e(url('/week/generate')) ?>" class="stack">
             <?= csrf_field() ?><input type="hidden" name="d" value="<?= e(ymd($monday)) ?>">
             <fieldset class="k-fieldset">
@@ -82,6 +85,8 @@ $genWarn = $genOwn < $genMealsDefault * 1.5;
                     <span class="k-selectwrap"><select class="k-select" id="g-weeks" name="weeks"><option value="1" selected>Cette semaine</option><option value="2">Cette semaine et la suivante</option></select><?= icon('down', 'sm') ?></span></div>
                 <div class="k-field"><label class="k-label" for="g-slot">Repas</label>
                     <span class="k-selectwrap"><select class="k-select" id="g-slot" name="slot"><?php foreach (SLOTS as $k => $l): ?><option value="<?= $k ?>" <?= $k === 'dinner' ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select><?= icon('down', 'sm') ?></span></div>
+                <div class="k-field"><label class="k-label" for="g-people">Personnes</label>
+                    <input class="k-input" id="g-people" type="number" name="people" value="<?= (int) $hh['default_servings'] ?>" min="1" max="30" inputmode="numeric"></div>
                 <div class="k-field grow"><label class="k-label" for="g-avoid">Éviter les plats faits ces dernières…</label>
                     <span class="k-selectwrap"><select class="k-select" id="g-avoid" name="avoid_weeks">
                         <?php foreach ([0 => 'Aucune restriction', 1 => '1 semaine', 2 => '2 semaines', 3 => '3 semaines', 4 => '4 semaines', 6 => '6 semaines'] as $v => $l): ?>
@@ -104,12 +109,13 @@ $genWarn = $genOwn < $genMealsDefault * 1.5;
                     <p class="k-help">Aucune recette complète n'est partagée par les autres foyers pour l'instant.</p>
                 <?php endif; ?>
             </div>
-            <div class="k-banner k-banner--warn gen-hint" role="status" data-gen-hint <?= $genWarn ? '' : 'hidden' ?>>
-                <?= icon('warn') ?><div class="k-banner__body" data-gen-hint-text><?php if ($genWarn): ?>Vous avez <b><?= (int) $genOwn ?></b> <?= plural((int) $genOwn, 'recette utilisable', 'recettes utilisables') ?> pour <b><?= $genMealsDefault ?></b> repas : des plats reviendront probablement. Ajoutez des recettes<?= $genCommunity ? ' ou incluez celles de la communauté' : '' ?> pour plus de variété.<?php endif; ?></div>
+            <div class="k-banner gen-hint" role="status" data-gen-hint hidden>
+                <?= icon('warn') ?><div class="k-banner__body" data-gen-hint-text></div>
             </div>
-            <div><button class="k-btn k-btn--primary"><?= icon('spark') ?>Générer</button></div>
+            <div><button class="k-btn k-btn--primary" data-gen-submit><?= icon('spark') ?>Générer</button></div>
             <p class="k-help">Kitcho varie toujours les plats (pas deux plats proches, pas plus de deux fois poulet, pâtes ou riz). Changez un plat avec ↻.</p>
         </form>
+        <?php endif; ?>
     </div>
 </details>
 

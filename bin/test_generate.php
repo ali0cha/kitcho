@@ -191,6 +191,50 @@ try {
     }
     $n = generate_week($legacy, $uid, $monday, [0, 1, 2], 'dinner', 3, 0, false, false, $rep1);
     check('generate_week (ancienne signature) : 3 repas et un rapport', $n === 3 && isset($rep1['similar']));
+
+    // ---- 11. Assez de recettes ? (generation_check)
+    $chk = hh('verification');
+    foreach (array_slice($DISHES, 0, 4) as $d) {
+        rec($chk, $d);
+    }
+    rec($chk, 'Recette exclue du générateur', false, 2, 2, 0);                    // auto_ok = 0 : ne compte pas
+    $c = generation_check($chk, $monday, 1, $weekdays, 'dinner', false, 0);
+    check('4 recettes utilisables pour 5 repas : bloqué', $c['needed'] === 5 && $c['usable'] === 4 && !$c['ok'], json_encode($c));
+    $c = generation_check($chk, $monday, 1, [0, 1, 2, 3], 'dinner', false, 0);
+    check('4 recettes pour 4 repas : permis, mais pas confortable (< 1,5 par repas)', $c['ok'] && !$c['comfortable'], json_encode($c));
+    $c = generation_check($chk, $monday, 1, [0, 1], 'dinner', false, 0);
+    check('4 recettes pour 2 repas : permis et confortable', $c['ok'] && $c['comfortable'], json_encode($c));
+    $c = generation_check($chk, $monday, 2, $weekdays, 'dinner', false, 0);
+    check('2 semaines doublent le nombre de repas demandés (10)', $c['needed'] === 10 && !$c['ok'], json_encode($c));
+    $c = generation_check($chk, $monday, 1, $weekdays, 'dinner', false, 2);
+    check('les recettes de la communauté permises comptent (4 + 2 = 6 pour 5 repas)', $c['usable'] === 6 && $c['community'] === 2 && $c['ok'], json_encode($c));
+    $c = generation_check($chk, $monday, 1, $weekdays, 'dinner', false, 6);
+    check('le maximum communautaire est borné par ce qui est disponible (4 + 4)', $c['community'] === 4 && $c['usable'] === 8, json_encode($c));
+    generate_weeks($chk, $uid, $monday, 1, [0, 1, 2], 'dinner', 3, 0, false, false, 0, $rep);
+    $c = generation_check($chk, $monday, 1, $weekdays, 'dinner', false, 0);
+    check('sans « remplacer », seuls les créneaux vides comptent (5 jours dont 3 remplis → 2 repas)', $c['needed'] === 2 && $c['ok'], json_encode($c));
+    $c = generation_check($chk, $monday, 1, $weekdays, 'dinner', true, 0);
+    check('avec « remplacer », tous les créneaux comptent (5 repas)', $c['needed'] === 5 && !$c['ok'], json_encode($c));
+    $c = generation_check($chk, $monday, 1, $weekdays, 'lunch', false, 0);
+    check('le moment choisi compte : les dîners remplis n\'empêchent pas les déjeuners (5 repas)', $c['needed'] === 5, json_encode($c));
+    $c = generation_check($chk, $monday, 1, [], 'dinner', false, 0);
+    check('aucun jour coché : 0 repas à créer', $c['needed'] === 0, json_encode($c));
+    $filled = generator_filled_slots($chk, $monday);
+    check('créneaux déjà remplis restitués au formulaire (dîners lun-mar-mer, semaine 1 seulement)', $filled['dinner'] === [[0, 1, 2], []] && $filled['lunch'] === [[], []], json_encode($filled));
+
+    // ---- 12. Nombre de personnes
+    $pp = hh('personnes');
+    foreach (array_slice($DISHES, 0, 6) as $d) {
+        rec($pp, $d);
+    }
+    generate_weeks($pp, $uid, $monday, 1, [0, 1, 2], 'dinner', 3, 0, false, false, 0, $rep, 6);
+    $sv = array_map(fn($r) => $r['servings'] === null ? null : (int) $r['servings'], db_all('SELECT servings FROM meals WHERE household_id = ?', [$pp]));
+    check('personnes : 6 personnes demandées → 3 repas à 6', $sv === [6, 6, 6], json_encode($sv));
+    generate_weeks($pp, $uid, $monday, 1, [3, 4], 'dinner', 3, 0, false, false, 0, $rep);
+    $sv = db_all('SELECT servings FROM meals WHERE household_id = ? AND meal_date >= ? ORDER BY meal_date', [$pp, ymd($monday->modify('+3 days'))]);
+    check('personnes : sans valeur, les repas suivent le foyer (servings nul)', count($sv) === 2 && $sv[0]['servings'] === null && $sv[1]['servings'] === null, json_encode($sv));
+    generate_weeks($pp, $uid, $monday, 2, [0], 'lunch', 3, 0, false, false, 0, $rep, 2);
+    check('personnes : valable aussi sur la 2e semaine', (int) db_val('SELECT COUNT(*) FROM meals WHERE household_id = ? AND slot = ? AND servings = 2', [$pp, 'lunch']) === 2);
 } finally {
     foreach ($ids['hh'] as $h) {
         db_run('DELETE FROM households WHERE id = ?', [$h]);      // supprime recettes et repas en cascade
