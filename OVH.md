@@ -128,6 +128,31 @@ Après un merge sur `main` :
 
 Le script récupère le code (`git pull --ff-only`), met la base à jour (`bin/migrate.php`) et écrit le numéro de version affiché dans *Profil → À propos*. Aucun redémarrage n'est nécessaire.
 
+### Déploiement automatique (GitHub Actions)
+
+Le workflow [`deploy.yml`](.github/workflows/deploy.yml) lance `deploy.sh` sur le VPS à chaque push sur `main`. Il est ignoré tant que les secrets ci-dessous manquent. Mise en place, une seule fois, **depuis votre PC** (remplacez `UTILISATEUR` et `VPS`) :
+
+```bash
+# 1. Une clé réservée au déploiement, sans phrase de passe
+ssh-keygen -t ed25519 -N "" -C github-deploy-kitcho -f ~/kitcho_deploy
+
+# 2. Sur le VPS, cette clé ne peut lancer QUE deploy.sh (pas de shell, pas de redirection)
+ssh UTILISATEUR@VPS "echo 'command=\"/var/www/kitcho/ovh/deploy.sh\",restrict $(cat ~/kitcho_deploy.pub)' >> ~/.ssh/authorized_keys"
+
+# 3. Les secrets du dépôt (ou à la main : GitHub → Settings → Secrets and variables → Actions)
+gh secret set VPS_HOST  -R ali0cha/kitcho --body "VPS"
+gh secret set VPS_USER  -R ali0cha/kitcho --body "UTILISATEUR"
+gh secret set VPS_SSH_KEY -R ali0cha/kitcho < ~/kitcho_deploy
+ssh-keyscan -t ed25519 VPS | gh secret set VPS_KNOWN_HOSTS -R ali0cha/kitcho
+gh variable set KITCHO_URL -R ali0cha/kitcho --body "https://kitcho.aliocha.xyz"   # facultatif : vérifie /version après coup
+
+# 4. La clé privée est maintenant dans GitHub : on la retire du PC
+rm ~/kitcho_deploy ~/kitcho_deploy.pub
+```
+
+Si SSH écoute sur un autre port que 22 : `gh secret set VPS_PORT -R ali0cha/kitcho --body "2222"` (et `ssh-keyscan -p 2222`).
+Test : GitHub → *Actions* → *Déploiement OVH* → *Run workflow*. Pour couper l'accès : supprimez la ligne `github-deploy-kitcho` de `~/.ssh/authorized_keys` sur le VPS.
+
 ## 8. Sauvegardes
 
 ```bash
