@@ -201,45 +201,196 @@
         }
     }
 
-    // ------------------------------------------------------------------ semaine : glisser un jour sur un autre pour intervertir (souris ; le bouton « Échanger » couvre le tactile)
+    // ------------------------------------------------------------------ semaine : glisser-déposer des repas d'un jour vers un autre
+    // Tactile : appui long (400 ms) sur un repas ou l'en-tête du jour, puis glisser. Souris : cliquer-glisser.
+    // Au dépôt : jour à 2 repas vers jour vide → toute la journée ; jour à 1 moment → ce moment ;
+    // sinon une fenêtre demande Midi / Soir / Les deux. Chaque repas garde son moment.
 
-    var swapForm = $('#swap-form');
-    if (swapForm && !$('.is-swap-source') && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        var dragged = null;
-        $$('.k-daycard[data-day]').forEach(function (card) {
-            var handle = $('[data-day-handle]', card);
-            if (!handle) return;
-            handle.setAttribute('draggable', 'true');
-            handle.setAttribute('title', 'Glissez ce jour sur un autre pour intervertir leurs repas');
-            handle.addEventListener('dragstart', function (e) {
-                dragged = card;
-                card.classList.add('is-dragging');
-                e.dataTransfer.effectAllowed = 'move';
-                try { e.dataTransfer.setData('text/plain', card.getAttribute('data-day')); } catch (err) { /* Safari */ }
-                try { e.dataTransfer.setDragImage(card, 24, 24); } catch (err) { /* facultatif */ }
+    var dndWeek = $('[data-dnd-week]');
+    var moveForm = $('#move-form');
+    if (dndWeek && moveForm) {
+        var dlg = $('#move-dialog');
+        var LONG_PRESS = 400, MOVE_TOLERANCE = 10, EDGE = 70;
+        var press = null;        // appui en cours, avant que le glisser ne commence
+        var drag = null;         // glisser en cours
+        var suppressClick = false;
+
+        var slotsOf = function (card) {
+            var out = {};
+            $$('.k-meal[data-slot]', card).forEach(function (m) { out[m.getAttribute('data-slot')] = (out[m.getAttribute('data-slot')] || []).concat(m.getAttribute('data-meal-name')); });
+            return out;
+        };
+        var count = function (o) { return Object.keys(o).length; };
+        var vibrate = function (ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* facultatif */ } };
+
+        var submitMove = function (a, b, slots) {
+            moveForm.elements.a.value = a;
+            moveForm.elements.b.value = b;
+            moveForm.elements.slots.value = slots;
+            moveForm.submit();
+        };
+
+        var cardAt = function (x, y) {
+            var el = document.elementFromPoint(x, y);
+            return el ? el.closest('.k-daycard[data-day]') : null;
+        };
+
+        var startDrag = function (card, meal, x, y) {
+            var src = slotsOf(card);
+            if (!count(src)) return false;
+            var label = meal ? meal.getAttribute('data-meal-name') : card.getAttribute('data-day-label');
+            var ghost = document.createElement('div');
+            ghost.className = 'dnd-ghost';
+            ghost.textContent = label;
+            document.body.appendChild(ghost);
+            drag = { card: card, slot: meal ? meal.getAttribute('data-slot') : null, src: src, ghost: ghost, over: null, x: x, y: y, raf: 0 };
+            card.classList.add('is-dragging');
+            document.documentElement.classList.add('is-dnd');
+            moveGhost(x, y);
+            vibrate(15);
+            autoScroll();
+            return true;
+        };
+
+        var moveGhost = function (x, y) {
+            drag.x = x; drag.y = y;
+            drag.ghost.style.transform = 'translate(' + (x + 12) + 'px,' + (y - 28) + 'px)';
+            var over = cardAt(x, y);
+            if (over === drag.card) over = null;
+            if (over !== drag.over) {
+                if (drag.over) drag.over.classList.remove('is-drop');
+                if (over) over.classList.add('is-drop');
+                drag.over = over;
+            }
+        };
+
+        // La page défile quand le doigt approche du haut ou du bas de l'écran (les jours sont empilés sur mobile).
+        var autoScroll = function () {
+            if (!drag) return;
+            var h = window.innerHeight, dy = 0;
+            if (drag.y < EDGE + 60) dy = -Math.ceil((EDGE + 60 - drag.y) / 6);
+            else if (drag.y > h - EDGE - 70) dy = Math.ceil((drag.y - (h - EDGE - 70)) / 6);   // marge pour la barre d'onglets
+            if (dy) { window.scrollBy(0, dy); moveGhost(drag.x, drag.y); }
+            drag.raf = requestAnimationFrame(autoScroll);
+        };
+
+        var endDrag = function (cancelled) {
+            if (!drag) return;
+            var d = drag;
+            drag = null;
+            cancelAnimationFrame(d.raf);
+            d.ghost.remove();
+            d.card.classList.remove('is-dragging');
+            if (d.over) d.over.classList.remove('is-drop');
+            document.documentElement.classList.remove('is-dnd');
+            suppressClick = true;
+            setTimeout(function () { suppressClick = false; }, 400);
+            if (cancelled || !d.over) return;
+            drop(d.card, d.over, d.slot, d.src);
+        };
+
+        var drop = function (from, to, grabbedSlot, src) {
+            var a = from.getAttribute('data-day'), b = to.getAttribute('data-day');
+            var dst = slotsOf(to);
+            vibrate(10);
+            if (count(src) === 1) { submitMove(a, b, Object.keys(src)[0]); return; }   // un seul moment : pas de question
+            if (!count(dst)) { submitMove(a, b, 'both'); return; }                      // 2 repas vers un jour vide : toute la journée
+            if (!dlg || typeof dlg.showModal !== 'function') { submitMove(a, b, grabbedSlot || 'both'); return; }
+            var help = $('[data-move-help]', dlg);
+            help.textContent = from.getAttribute('data-day-label') + ' ↔ ' + to.getAttribute('data-day-label');
+            ['lunch', 'dinner'].forEach(function (s) {
+                var el = $('[data-move-detail="' + s + '"]', dlg);
+                if (el) el.textContent = (src[s] || ['—']).join(', ') + ' ↔ ' + (dst[s] || ['rien']).join(', ');
             });
-            handle.addEventListener('dragend', function () {
-                card.classList.remove('is-dragging');
-                $$('.is-drop').forEach(function (c) { c.classList.remove('is-drop'); });
-                dragged = null;
+            var pre = grabbedSlot || 'both';
+            $$('[data-move-choice]', dlg).forEach(function (btn) {
+                btn.classList.toggle('k-btn--primary', btn.value === pre);
+                btn.classList.toggle('k-btn--secondary', btn.value !== pre);
             });
-            card.addEventListener('dragover', function (e) {
-                if (!dragged || dragged === card) return;
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'move';
-                card.classList.add('is-drop');
-            });
-            card.addEventListener('dragleave', function (e) {
-                if (!card.contains(e.relatedTarget)) card.classList.remove('is-drop');
-            });
-            card.addEventListener('drop', function (e) {
-                if (!dragged || dragged === card) return;
-                e.preventDefault();
-                swapForm.elements.a.value = dragged.getAttribute('data-day');
-                swapForm.elements.b.value = card.getAttribute('data-day');
-                swapForm.submit();
-            });
+            dlg.returnValue = '';
+            dlg.onclose = function () {
+                var v = dlg.returnValue;
+                if (v === 'lunch' || v === 'dinner' || v === 'both') submitMove(a, b, v);
+            };
+            dlg.showModal();
+            var preBtn = $('[data-move-choice][value="' + pre + '"]', dlg);
+            if (preBtn) preBtn.focus();
+        };
+
+        var grabTarget = function (target) {
+            if (target.closest('details.meal-edit, details.k-addmeal, form, input, select, textarea, button')) return null;
+            var card = target.closest('.k-daycard[data-day]');
+            if (!card || !dndWeek.contains(card)) return null;
+            var meal = target.closest('.k-meal[data-slot]');
+            if (!meal && !target.closest('[data-day-handle]')) return null;
+            return { card: card, meal: meal };
+        };
+
+        // ---- tactile
+        dndWeek.addEventListener('touchstart', function (e) {
+            if (e.touches.length !== 1 || drag) return;
+            var g = grabTarget(e.target);
+            if (!g) return;
+            var t = e.touches[0];
+            press = { g: g, x: t.clientX, y: t.clientY, timer: setTimeout(function () {
+                if (press && startDrag(press.g.card, press.g.meal, press.x, press.y)) press = null;
+            }, LONG_PRESS) };
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function (e) {
+            if (drag) {
+                e.preventDefault();                      // la page ne défile plus d'elle-même : c'est le glisser qui pilote
+                var t = e.touches[0];
+                moveGhost(t.clientX, t.clientY);
+                return;
+            }
+            if (press) {
+                var t2 = e.touches[0];
+                if (Math.abs(t2.clientX - press.x) > MOVE_TOLERANCE || Math.abs(t2.clientY - press.y) > MOVE_TOLERANCE) {
+                    clearTimeout(press.timer);           // le doigt bouge avant l'appui long : c'est un défilement normal
+                    press = null;
+                }
+            }
+        }, { passive: false });
+
+        var touchEnd = function (e) {
+            if (press) { clearTimeout(press.timer); press = null; }
+            if (drag) { if (e.cancelable) e.preventDefault(); endDrag(e.type === 'touchcancel'); }
+        };
+        document.addEventListener('touchend', touchEnd, { passive: false });
+        document.addEventListener('touchcancel', touchEnd, { passive: false });
+
+        // L'appui long ne doit pas ouvrir le menu du navigateur (aperçu de lien) sur un repas.
+        dndWeek.addEventListener('contextmenu', function (e) {
+            if (drag || (press && grabTarget(e.target))) e.preventDefault();
         });
+
+        // ---- souris
+        dndWeek.addEventListener('mousedown', function (e) {
+            if (e.button !== 0 || drag) return;
+            var g = grabTarget(e.target);
+            if (!g) return;
+            press = { g: g, x: e.clientX, y: e.clientY, mouse: true };
+        });
+        document.addEventListener('mousemove', function (e) {
+            if (drag) { moveGhost(e.clientX, e.clientY); return; }
+            if (press && press.mouse && (Math.abs(e.clientX - press.x) > 6 || Math.abs(e.clientY - press.y) > 6)) {
+                var p = press;
+                press = null;
+                if (startDrag(p.g.card, p.g.meal, e.clientX, e.clientY)) e.preventDefault();
+            }
+        });
+        document.addEventListener('mouseup', function () {
+            if (press && press.mouse) press = null;
+            if (drag) endDrag(false);
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && drag) endDrag(true); });
+
+        // Pas de clic parasite (ouverture de la recette) juste après un dépôt.
+        dndWeek.addEventListener('click', function (e) {
+            if (suppressClick) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+        dndWeek.addEventListener('dragstart', function (e) { if (e.target.closest && e.target.closest('.k-meal, [data-day-handle]')) e.preventDefault(); });
     }
 
     // ------------------------------------------------------------------ calendrier : détail du jour sur mobile
