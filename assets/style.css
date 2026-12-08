@@ -581,3 +581,13 @@ a.k-meal__name:hover { text-decoration: underline; }
 .profile-about { margin: 8px 0 24px; text-align: center; }
 .grid-2 > .k-card { display: flex; flex-direction: column; }
 .list-rows > li { border-top-color: color-mix(in srgb, var(--border) 70%, transparent); }
+
+/* Générateur : recettes de la communauté + indicateur */
+.gen-community { display: grid; gap: 6px; }
+.gen-community__max { display: flex; align-items: center; gap: 8px; margin-left: 28px; }
+.gen-community__max .k-label { margin: 0; }
+.gen-community__max .k-input { width: 72px; min-height: 40px; }
+.gen-community .k-help { margin: 0 0 0 28px; }
+.gen-hint { margin: 0; }
+.gen-hint[hidden] { display: none; }
+.gen-hint .k-banner__body b { display: inline; }

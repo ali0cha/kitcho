@@ -68,14 +68,16 @@ function guide_mock(string $name): string
                 <div class="mk-panel">
                     <p class="mk-label">Jours à remplir</p>
                     <div class="mk-chips"><?php foreach (['Lun' => 1, 'Mar' => 1, 'Mer' => 1, 'Jeu' => 1, 'Ven' => 1, 'Sam' => 0, 'Dim' => 0] as $d => $on): ?><span class="<?= $on ? 'is-on' : '' ?>"><?= $d ?></span><?php endforeach; ?><?= mk_n(1, 'tr') ?></div>
+                    <p class="mk-label">Période</p>
+                    <div class="mk-w"><span class="mk-sel">Cette semaine et la suivante<?= icon('down', 'sm') ?></span><?= mk_n(2, 'tr') ?></div>
                     <div class="mk-two">
-                        <div><p class="mk-label">Repas</p><span class="mk-sel">Dîner<?= icon('down', 'sm') ?></span><?= mk_n(2, 'tr') ?></div>
-                        <div><p class="mk-label">Végétariens min.</p><span class="mk-sel">2</span><?= mk_n(4, 'tr') ?></div>
+                        <div><p class="mk-label">Repas</p><span class="mk-sel">Dîner<?= icon('down', 'sm') ?></span><?= mk_n(3, 'tr') ?></div>
+                        <div><p class="mk-label">Végétariens min.</p><span class="mk-sel">2</span><?= mk_n(5, 'tr') ?></div>
                     </div>
                     <p class="mk-label">Éviter les plats faits ces dernières…</p>
-                    <span class="mk-sel">3 semaines<?= icon('down', 'sm') ?></span><?= mk_n(3, 'r') ?>
-                    <p class="mk-check"><span class="mk-box"></span>Remplacer les repas déjà planifiés</p>
-                    <p class="mk-check"><span class="mk-box is-on"><?= icon('check', 'sm') ?></span><?= icon('leaf', 'sm') ?>Privilégier les recettes de saison<?= mk_n(5, 'r') ?></p>
+                    <div class="mk-w"><span class="mk-sel">3 semaines<?= icon('down', 'sm') ?></span><?= mk_n(4, 'tr') ?></div>
+                    <p class="mk-check"><span class="mk-box is-on"><?= icon('check', 'sm') ?></span><?= icon('leaf', 'sm') ?>Recettes de saison<?= mk_n(6, 'r') ?></p>
+                    <p class="mk-check"><span class="mk-box is-on"><?= icon('check', 'sm') ?></span><?= icon('user', 'sm') ?>Communauté (jusqu'à 2)<?= mk_n(7, 'r') ?></p>
                     <span class="mk-btn"><?= icon('spark', 'sm') ?>Générer</span>
                 </div>
             </div>

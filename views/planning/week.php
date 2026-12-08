@@ -56,7 +56,12 @@ $todayStr = ymd(today());
     <?php endforeach; ?>
 </nav>
 
-<details class="k-details gen-panel" id="generer">
+<?php
+// Garde-fou : trop peu de recettes utilisables pour le nombre de repas demandé → des plats reviendront.
+$genMealsDefault = 5;
+$genWarn = $genOwn < $genMealsDefault * 1.5;
+?>
+<details class="k-details gen-panel" id="generer" data-gen data-own="<?= (int) $genOwn ?>" data-community="<?= (int) $genCommunity ?>">
     <summary><?= icon('spark') ?>Générer le menu de la semaine<?= icon('down') ?></summary>
     <div class="k-details__body">
         <form method="post" action="<?= e(url('/week/generate')) ?>" class="stack">
@@ -73,6 +78,8 @@ $todayStr = ymd(today());
                 </div>
             </fieldset>
             <div class="row-form">
+                <div class="k-field"><label class="k-label" for="g-weeks">Période</label>
+                    <span class="k-selectwrap"><select class="k-select" id="g-weeks" name="weeks"><option value="1" selected>Cette semaine</option><option value="2">Cette semaine et la suivante</option></select><?= icon('down', 'sm') ?></span></div>
                 <div class="k-field"><label class="k-label" for="g-slot">Repas</label>
                     <span class="k-selectwrap"><select class="k-select" id="g-slot" name="slot"><?php foreach (SLOTS as $k => $l): ?><option value="<?= $k ?>" <?= $k === 'dinner' ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select><?= icon('down', 'sm') ?></span></div>
                 <div class="k-field grow"><label class="k-label" for="g-avoid">Éviter les plats faits ces dernières…</label>
@@ -85,6 +92,21 @@ $todayStr = ymd(today());
             </div>
             <label class="k-check"><input type="checkbox" name="replace" value="1">Remplacer les repas déjà planifiés sur ces créneaux</label>
             <label class="k-check"><input type="checkbox" name="seasonal" value="1" <?= !isset($hh['seasonal_pref']) || $hh['seasonal_pref'] ? 'checked' : '' ?>><?= icon('leaf', 'sm') ?>Privilégier les recettes de saison (<?= e(month_name($monday->modify('+3 days'))) ?>)</label>
+            <div class="gen-community">
+                <label class="k-check"><input type="checkbox" name="community" value="1" data-gen-community <?= $genCommunity ? '' : 'disabled' ?>><?= icon('user', 'sm') ?>Inclure des recettes de la communauté</label>
+                <?php if ($genCommunity): ?>
+                    <div class="gen-community__max">
+                        <label class="k-label" for="g-cmax">Jusqu'à</label>
+                        <input class="k-input" id="g-cmax" type="number" name="community_max" value="2" min="1" max="6" data-gen-cmax>
+                    </div>
+                    <p class="k-help">Recettes publiques des autres foyers qui ont ingrédients et étapes. Celles qui sont retenues sont copiées dans vos recettes (vous les modifiez ou les supprimez ensuite). Moins si le choix manque.</p>
+                <?php else: ?>
+                    <p class="k-help">Aucune recette complète n'est partagée par les autres foyers pour l'instant.</p>
+                <?php endif; ?>
+            </div>
+            <div class="k-banner k-banner--warn gen-hint" role="status" data-gen-hint <?= $genWarn ? '' : 'hidden' ?>>
+                <?= icon('warn') ?><div class="k-banner__body" data-gen-hint-text><?php if ($genWarn): ?>Vous avez <b><?= (int) $genOwn ?></b> <?= plural((int) $genOwn, 'recette utilisable', 'recettes utilisables') ?> pour <b><?= $genMealsDefault ?></b> repas : des plats reviendront probablement. Ajoutez des recettes<?= $genCommunity ? ' ou incluez celles de la communauté' : '' ?> pour plus de variété.<?php endif; ?></div>
+            </div>
             <div><button class="k-btn k-btn--primary"><?= icon('spark') ?>Générer</button></div>
             <p class="k-help">Kitcho varie toujours les plats (pas deux plats proches, pas plus de deux fois poulet, pâtes ou riz). Changez un plat avec ↻.</p>
         </form>

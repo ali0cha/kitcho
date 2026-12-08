@@ -201,6 +201,33 @@
         }
     }
 
+    // ------------------------------------------------------------------ semaine : indicateur du générateur
+    // Prévient avant de générer quand il y a trop peu de recettes utilisables pour le nombre de repas demandé.
+    (function () {
+        var gen = $('[data-gen]');
+        if (!gen) return;
+        var form = $('form', gen), hint = $('[data-gen-hint]', gen), text = $('[data-gen-hint-text]', gen);
+        var own = parseInt(gen.getAttribute('data-own'), 10) || 0, avail = parseInt(gen.getAttribute('data-community'), 10) || 0;
+        var comm = $('[data-gen-community]', gen), cmax = $('[data-gen-cmax]', gen);
+        if (!form || !hint || !text) return;
+        function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }
+        function update() {
+            var days = $$('input[name="days[]"]:checked', form).length;
+            var weeks = parseInt(form.elements['weeks'].value, 10) || 1;
+            var meals = days * weeks;
+            var extra = comm && comm.checked ? Math.min(avail, Math.max(1, parseInt(cmax && cmax.value, 10) || 2)) : 0;
+            var usable = own + extra;
+            if (!meals || usable >= meals * 1.5) { hint.hidden = true; return; }
+            var tip = avail && !(comm && comm.checked) ? ' ou incluez celles de la communauté' : '';
+            text.innerHTML = 'Vous avez <b>' + plural(usable, 'recette utilisable', 'recettes utilisables') + '</b> pour <b>' + meals +
+                '</b> repas : des plats reviendront probablement. Ajoutez des recettes' + tip + ' pour plus de variété.';
+            hint.hidden = false;
+        }
+        form.addEventListener('change', update);
+        if (cmax) cmax.addEventListener('input', update);
+        update();
+    })();
+
     // ------------------------------------------------------------------ semaine : glisser-déposer des repas d'un jour vers un autre
     // Tactile : appui long (400 ms) sur un repas ou l'en-tête du jour, puis glisser. Souris : cliquer-glisser.
     // Au dépôt : jour à 2 repas vers jour vide → toute la journée ; jour à 1 moment → ce moment ;

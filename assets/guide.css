@@ -250,3 +250,5 @@
     .mk-phone { box-shadow: none; }
 }
 .gd-faq [hidden] { display: none !important; }
+
+.mk-w { position: relative; }

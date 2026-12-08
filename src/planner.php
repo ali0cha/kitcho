@@ -30,9 +30,11 @@ function recipe_gaps(int $householdId, DateTimeImmutable $monday): array
  *
  * @param int[]      $excludeIds recettes déjà prévues cette semaine (ou à écarter) : elles comptent aussi comme contexte de diversité
  * @param array|null $report     reçoit ['similar' => nombre de choix qui ressemblent à un autre faute de recettes assez variées]
- * @return array[] lignes de recipes, rangées de façon que deux jours consécutifs se ressemblent le moins possible
+ * @param array[]    $community  recettes publiques d'autres foyers (voir community_eligible_recipes) ; jusqu'à $communityMax sont retenues
+ *                               (le quota demandé : elles passent devant les recettes du foyer, sauf si cela casserait la variété ou s'il n'y en a pas assez)
+ * @return array[] lignes de recipes (les recettes communautaires portent 'community' => 1), rangées de façon que deux jours consécutifs se ressemblent le moins possible
  */
-function pick_recipes(int $householdId, DateTimeImmutable $monday, int $count, int $avoidWeeks = 3, int $minVeg = 0, array $excludeIds = [], ?bool $seasonal = null, ?array &$report = null): array
+function pick_recipes(int $householdId, DateTimeImmutable $monday, int $count, int $avoidWeeks = 3, int $minVeg = 0, array $excludeIds = [], ?bool $seasonal = null, ?array &$report = null, array $community = [], int $communityMax = 0): array
 {
     $report = ['similar' => 0];
     if ($count <= 0) {
@@ -40,6 +42,13 @@ function pick_recipes(int $householdId, DateTimeImmutable $monday, int $count, i
     }
     $recipes = db_all('SELECT id, name, category, favorite, season_months FROM recipes WHERE household_id = ? AND auto_ok = 1', [$householdId]);
     $recipes = array_values(array_filter($recipes, fn($r) => !in_array((int) $r['id'], $excludeIds, true)));
+    if ($communityMax > 0) {
+        foreach ($community as $c) {
+            if (!in_array((int) $c['id'], $excludeIds, true)) {
+                $recipes[] = $c + ['community' => 1];
+            }
+        }
+    }
     if (!$recipes) {
         return [];
     }
@@ -50,6 +59,14 @@ function pick_recipes(int $householdId, DateTimeImmutable $monday, int $count, i
 
     $gaps = recipe_gaps($householdId, $monday);
     foreach ($recipes as &$r) {
+        if (!empty($r['community'])) {
+            // Quota demandé par l'utilisateur : elles passent devant les recettes du foyer (jamais planifiées + favorite + hasard = 280 au plus),
+            // mais restent soumises à la diversité ; le plafond $communityMax les empêche de tout envahir.
+            $r['gap'] = 365;
+            $r['recent'] = false;
+            $r['score'] = 380 + mt_rand(0, 60) + ($season[(int) $r['id']]['points'] ?? 0);
+            continue;
+        }
         $gap = $gaps[$r['id']] ?? 365;
         $r['gap'] = (int) $gap;
         $r['recent'] = $gap < $avoidWeeks * 7;
@@ -66,6 +83,7 @@ function pick_recipes(int $householdId, DateTimeImmutable $monday, int $count, i
     $chosen = [];
     $perCat = [];
     $similar = 0;
+    $communityChosen = 0;
     while (count($chosen) < $count && $recipes) {
         $needVeg = count(array_filter($chosen, fn($c) => $c['category'] === 'vegetarien')) < $minVeg;
         // Trois passes de plus en plus souples : (1) contraintes complètes, (2) sans plafond de catégorie, (3) sans exigence végétarienne.
@@ -75,6 +93,9 @@ function pick_recipes(int $householdId, DateTimeImmutable $monday, int $count, i
             $bestHard = false;
             foreach ($recipes as $i => $r) {
                 if ($vegFirst && $needVeg && $r['category'] !== 'vegetarien') {
+                    continue;
+                }
+                if (!empty($r['community']) && $communityChosen >= $communityMax) {
                     continue;
                 }
                 if ($capCategory && $r['category'] !== 'autre' && ($perCat[$r['category']] ?? 0) >= $maxPerCategory) {
@@ -102,6 +123,7 @@ function pick_recipes(int $householdId, DateTimeImmutable $monday, int $count, i
         $r = $recipes[$best];
         $chosen[] = $r;
         $perCat[$r['category']] = ($perCat[$r['category']] ?? 0) + 1;
+        $communityChosen += empty($r['community']) ? 0 : 1;
         $similar += $bestHard ? 1 : 0;
         array_splice($recipes, $best, 1);
     }
@@ -110,10 +132,51 @@ function pick_recipes(int $householdId, DateTimeImmutable $monday, int $count, i
 }
 
 /**
- * Remplit la semaine : un repas par jour coché dans $dayIndexes (0 = lundi).
+ * Recettes publiques d'AUTRES foyers que ce foyer pourrait recevoir en copie via le générateur : autorisées pour la
+ * génération (auto_ok), COMPLÈTES (au moins un ingrédient et une étape numérotée), pas déjà copiées, et sans homonyme
+ * dans les recettes du foyer.
+ *
+ * @return array[] lignes id, name, category, favorite, season_months
+ */
+function community_eligible_recipes(int $householdId): array
+{
+    return db_all(
+        "SELECT r.id, r.name, r.category, 0 AS favorite, r.season_months
+           FROM recipes r
+          WHERE r.is_public = 1 AND r.auto_ok = 1 AND r.household_id <> ?
+            AND EXISTS (SELECT 1 FROM recipe_ingredients i WHERE i.recipe_id = r.id)
+            AND EXISTS (SELECT 1 FROM recipe_steps s WHERE s.recipe_id = r.id AND s.kind = 'step' AND TRIM(s.text) <> '')
+            AND NOT EXISTS (SELECT 1 FROM recipes c WHERE c.household_id = ? AND (c.source_id = r.id OR LOWER(c.name) = LOWER(r.name)))",
+        [$householdId, $householdId]
+    );
+}
+
+/** Copie une recette (ingrédients et étapes compris) dans un foyer. Sans transaction : à l'appelant d'en ouvrir une. Renvoie l'id de la copie. */
+function recipe_copy_into_household(int $sourceId, int $householdId, int $userId): int
+{
+    $existing = db_val('SELECT id FROM recipes WHERE household_id = ? AND source_id = ? ORDER BY id LIMIT 1', [$householdId, $sourceId]);
+    if ($existing) {
+        return (int) $existing;
+    }
+    $r = db_one('SELECT * FROM recipes WHERE id = ?', [$sourceId]);
+    $newId = db_insert('recipes', [
+        'household_id' => $householdId, 'name' => $r['name'], 'category' => $r['category'], 'url' => $r['url'],
+        'servings' => $r['servings'], 'prep_minutes' => $r['prep_minutes'], 'cook_minutes' => $r['cook_minutes'],
+        'total_minutes' => $r['total_minutes'], 'favorite' => 0, 'auto_ok' => 1, 'is_public' => 0, 'season_months' => $r['season_months'],
+        'source_id' => $r['id'], 'created_by' => $userId,
+    ]);
+    db_run('INSERT INTO recipe_ingredients (recipe_id, name, quantity, unit, aisle, position) SELECT ?, name, quantity, unit, aisle, position FROM recipe_ingredients WHERE recipe_id = ?', [$newId, $sourceId]);
+    db_run('INSERT INTO recipe_steps (recipe_id, position, kind, text) SELECT ?, position, kind, text FROM recipe_steps WHERE recipe_id = ?', [$newId, $sourceId]);
+    return $newId;
+}
+
+/**
+ * Cœur de la génération d'UNE semaine, SANS transaction (l'appelant en ouvre une).
+ *
+ * @param string[] $copied reçoit les noms des recettes communautaires copiées dans le foyer
  * @return int nombre de repas créés
  */
-function generate_week(int $householdId, int $userId, DateTimeImmutable $monday, array $dayIndexes, string $slot, int $avoidWeeks, int $minVeg, bool $replace, ?bool $seasonal = null, ?array &$report = null): int
+function generate_week_in_tx(int $householdId, int $userId, DateTimeImmutable $monday, array $dayIndexes, string $slot, int $avoidWeeks, int $minVeg, bool $replace, ?bool $seasonal, int $communityMax, array &$copied, int &$similar): int
 {
     $days = week_days($monday);
     $targets = [];
@@ -132,30 +195,76 @@ function generate_week(int $householdId, int $userId, DateTimeImmutable $monday,
     if (!$targets) {
         return 0;
     }
+    if ($replace) {
+        foreach ($targets as $date) {
+            db_run('DELETE FROM meals WHERE household_id = ? AND meal_date = ? AND slot = ?', [$householdId, $date, $slot]);
+        }
+    }
+    $already = array_map('intval', array_column(db_all(
+        'SELECT recipe_id FROM meals WHERE household_id = ? AND recipe_id IS NOT NULL AND meal_date BETWEEN ? AND ?',
+        [$householdId, ymd($monday), ymd($monday->modify('+6 days'))]
+    ), 'recipe_id'));
+    $pool = $communityMax > 0 ? community_eligible_recipes($householdId) : [];
+    $report = null;
+    $picked = pick_recipes($householdId, $monday, count($targets), $avoidWeeks, $minVeg, $already, $seasonal, $report, $pool, $communityMax);
+    $similar += (int) ($report['similar'] ?? 0);
+    foreach ($picked as $i => $r) {
+        $rid = (int) $r['id'];
+        if (!empty($r['community'])) {
+            $rid = recipe_copy_into_household($rid, $householdId, $userId);
+            $copied[] = (string) $r['name'];
+        }
+        db_insert('meals', [
+            'household_id' => $householdId, 'meal_date' => $targets[$i], 'slot' => $slot,
+            'recipe_id' => $rid, 'created_by' => $userId,
+        ]);
+    }
+    return count($picked);
+}
 
+/**
+ * Remplit une ou plusieurs semaines d'affilée (les mêmes jours chaque semaine) : un repas par jour coché dans $dayIndexes (0 = lundi).
+ * Tout ou rien : une seule transaction. Chaque semaine voit les repas des précédentes comme de l'historique récent,
+ * donc les plats ne se répètent pas d'une semaine à l'autre tant que le choix de recettes le permet.
+ * Jusqu'à $communityMax recettes publiques d'autres foyers (complètes) sont retenues au total, réparties sur les semaines ; elles sont alors copiées dans le foyer.
+ *
+ * @param array|null $report reçoit ['weeks' => repas créés par semaine, 'similar' => choix ressemblants, 'copied' => noms des recettes copiées]
+ * @return int nombre de repas créés
+ */
+function generate_weeks(int $householdId, int $userId, DateTimeImmutable $monday, int $weeks, array $dayIndexes, string $slot, int $avoidWeeks, int $minVeg, bool $replace, ?bool $seasonal = null, int $communityMax = 0, ?array &$report = null): int
+{
+    $weeks = max(1, min(2, $weeks));
+    $report = ['weeks' => [], 'similar' => 0, 'copied' => []];
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        if ($replace) {
-            foreach ($targets as $date) {
-                db_run('DELETE FROM meals WHERE household_id = ? AND meal_date = ? AND slot = ?', [$householdId, $date, $slot]);
-            }
-        }
-        $already = array_map('intval', array_column(db_all(
-            'SELECT recipe_id FROM meals WHERE household_id = ? AND recipe_id IS NOT NULL AND meal_date BETWEEN ? AND ?',
-            [$householdId, ymd($monday), ymd($monday->modify('+6 days'))]
-        ), 'recipe_id'));
-        $picked = pick_recipes($householdId, $monday, count($targets), $avoidWeeks, $minVeg, $already, $seasonal, $report);
-        foreach ($picked as $i => $r) {
-            db_insert('meals', [
-                'household_id' => $householdId, 'meal_date' => $targets[$i], 'slot' => $slot,
-                'recipe_id' => $r['id'], 'created_by' => $userId,
-            ]);
+        $remaining = max(0, $communityMax);
+        $total = 0;
+        for ($w = 0; $w < $weeks; $w++) {
+            $copied = [];
+            // Le quota est réparti sur les semaines (la 1re n'accapare pas tout).
+            $quota = (int) ceil($remaining / ($weeks - $w));
+            $n = generate_week_in_tx($householdId, $userId, $monday->modify('+' . $w . ' weeks'), $dayIndexes, $slot, $avoidWeeks, $minVeg, $replace, $seasonal, $quota, $copied, $report['similar']);
+            $remaining -= count($copied);
+            $report['weeks'][] = $n;
+            $report['copied'] = array_merge($report['copied'], $copied);
+            $total += $n;
         }
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;
     }
-    return count($picked);
+    return $total;
+}
+
+/**
+ * Remplit la semaine : un repas par jour coché dans $dayIndexes (0 = lundi).
+ * @return int nombre de repas créés
+ */
+function generate_week(int $householdId, int $userId, DateTimeImmutable $monday, array $dayIndexes, string $slot, int $avoidWeeks, int $minVeg, bool $replace, ?bool $seasonal = null, ?array &$report = null): int
+{
+    $n = generate_weeks($householdId, $userId, $monday, 1, $dayIndexes, $slot, $avoidWeeks, $minVeg, $replace, $seasonal, 0, $r);
+    $report = ['similar' => $r['similar']];
+    return $n;
 }
