@@ -16,9 +16,18 @@ function compte_login(): void
     if (current_user()) {
         redirect('/week');
     }
-    unset($_SESSION['compte_link'], $_SESSION['compte_new']);
-    $_SESSION['compte_remember'] = input_str('remember') === '1';     // le choix suit l'aller-retour
-    header('Location: ' . compte_client()->loginUrl());
+    // « silent » : tentative sans écran, depuis l'accueil ou la page de connexion.
+    $silent = input_str('silent') === '1';
+    if ($silent && !compte_auto_due()) {
+        redirect('/login');
+    }
+    unset($_SESSION['compte_link'], $_SESSION['compte_new'], $_SESSION['compte_silent']);
+    $_SESSION['compte_remember'] = !$silent && input_str('remember') === '1';     // le choix suit l'aller-retour
+    if ($silent) {
+        compte_no_auto(compte_hint());   // avant de partir : un échec ne doit pas faire de boucle
+        $_SESSION['compte_silent'] = true;
+    }
+    header('Location: ' . compte_client()->loginUrl() . ($silent ? '&prompt=none' : ''));
     exit;
 }
 
@@ -28,6 +37,7 @@ function compte_link(): void
     compte_require_enabled();
     $user = require_login();
     require_post();
+    unset($_SESSION['compte_silent']);
     $_SESSION['compte_link'] = ['uid' => (int) $user['id'], 'at' => time()];
     header('Location: ' . compte_client()->loginUrl());
     exit;
@@ -38,9 +48,14 @@ function compte_callback(): void
     compte_require_enabled();
     $link = $_SESSION['compte_link'] ?? null;
     $remember = $link ? !empty($_SESSION['remember']) : !empty($_SESSION['compte_remember']);
-    unset($_SESSION['compte_link'], $_SESSION['compte_remember']);
+    $silent = !empty($_SESSION['compte_silent']);
+    unset($_SESSION['compte_link'], $_SESSION['compte_remember'], $_SESSION['compte_silent']);
     $user = current_user();
     $back = $link ? '/profile' : '/login';
+    // Connexion silencieuse refusée : on reste sur la page de connexion, sans message.
+    if ($silent && input_str('error') !== '') {
+        redirect('/login');
+    }
     try {
         $claims = compte_client()->handleCallback($_GET);
         compte_apply_events();
@@ -57,17 +72,25 @@ function compte_callback(): void
             redirect('/week');
         }
         $uid = compte_find_user($claims);
+        if ($uid === null && $silent) {
+            redirect('/login');   // jamais de compte créé sans un clic
+        }
         if ($uid === null) {
             $_SESSION['compte_new'] = ['claims' => $claims, 'remember' => $remember, 'at' => time()];
             redirect('/compte/new');
         }
         compte_open_session($uid, $claims, $remember);
+        compte_no_auto('');
         after_login_redirect($uid);
     } catch (CompteRefus $e) {
-        flash('error', $e->getMessage());
+        if (!$silent) {
+            flash('error', $e->getMessage());
+        }
     } catch (RuntimeException $e) {
         error_log('Kitcho : connexion par le compte unique impossible : ' . $e->getMessage());
-        flash('error', 'La connexion n’a pas abouti. Recommencez.');
+        if (!$silent) {
+            flash('error', 'La connexion n’a pas abouti. Recommencez.');
+        }
     }
     redirect($back);
 }

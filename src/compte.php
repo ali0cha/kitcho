@@ -30,6 +30,27 @@ function compte_can_register(): bool
     return config('app.allow_registration', true) && compte_password_login();
 }
 
+/** Témoin posé par le service de comptes quand une session y est ouverte ; vide sinon. */
+function compte_hint(): string
+{
+    $hint = (string) ($_COOKIE['compte_vu'] ?? '');
+    return preg_match('/^[0-9a-f]{16}$/', $hint) ? $hint : '';
+}
+
+/** Connexion silencieuse à tenter ? Une seule fois par session du compte unique, et jamais après une déconnexion. */
+function compte_auto_due(): bool
+{
+    return compte_enabled() && compte_hint() !== '' && ($_COOKIE['kitcho_essai'] ?? '') !== compte_hint();
+}
+
+/** Ne plus tenter pour cette valeur du témoin ; '' réautorise. */
+function compte_no_auto(string $hint): void
+{
+    $o = session_cookie_options(0);
+    unset($o['lifetime']);
+    setcookie('kitcho_essai', $hint, ['expires' => $hint === '' ? 1 : time() + 30 * 86400] + $o);
+}
+
 function compte_client(): CompteClient
 {
     static $client = null;
