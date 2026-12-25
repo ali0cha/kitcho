@@ -51,6 +51,12 @@ function compte_no_auto(string $hint): void
     setcookie('kitcho_essai', $hint, ['expires' => $hint === '' ? 1 : time() + 30 * 86400] + $o);
 }
 
+/** Page « demander un accès » du compte unique, avec Kitcho précoché. */
+function compte_waitlist_url(): string
+{
+    return rtrim((string) config('compte.issuer'), '/') . '/liste-attente?app=kitcho';
+}
+
 function compte_client(): CompteClient
 {
     static $client = null;
