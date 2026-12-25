@@ -17,7 +17,7 @@ function auth_login(): void
     }
     $email = '';
     $remember = !is_post() || input_str('remember') === '1';
-    if (is_post()) {
+    if (is_post() && compte_password_login()) {
         csrf_verify();
         $email = mb_strtolower(input_str('email'));
         $password = (string) ($_POST['password'] ?? '');
@@ -53,6 +53,9 @@ function auth_register(): void
 {
     if (current_user()) {
         redirect('/week');
+    }
+    if (!compte_password_login()) {
+        redirect('/login');   // les comptes se créent sur le service de comptes
     }
     $invite = pending_invite_info();
     if (!$invite && !config('app.allow_registration', true)) {
@@ -136,7 +139,7 @@ function auth_profile(): void
                 db_run('UPDATE users SET name = ? WHERE id = ?', [$name, $user['id']]);
                 flash('success', 'Profil mis à jour.');
             }
-        } elseif ($action === 'password' && compte_linked((int) $user['id'])) {
+        } elseif ($action === 'password' && (compte_linked((int) $user['id']) || !compte_password_login())) {
             flash('error', 'Le mot de passe se change sur votre compte unique.');
         } elseif ($action === 'password') {
             $row = db_one('SELECT password_hash FROM users WHERE id = ?', [$user['id']]);

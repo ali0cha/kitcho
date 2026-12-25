@@ -58,7 +58,7 @@ $note = fn(string $html): string => '<div class="gd-note">' . icon('info', 'sm')
         <p><?= e($app) ?> repose sur trois choses : des <b>recettes</b> (avec leurs ingrédients), un <b>menu</b> de la semaine fait de ces recettes, et la <b>liste de courses</b> qui s'en déduit. Tout est partagé entre les membres d'un même <b>foyer</b> : chacun voit les mêmes recettes, le même menu et la même liste, en direct.</p>
         <h3>Les cinq étapes</h3>
         <ol>
-            <li><b>Créez votre compte</b> (adresse e-mail, nom, mot de passe d'au moins 8 caractères), ou ouvrez le lien d'invitation que l'on vous a envoyé : vous rejoignez alors directement le foyer de la personne qui vous invite.<?php if ($canRegister): ?> Adresse d'inscription : <a href="<?= e(url('/register')) ?>"><?= e(preg_replace('#^https?://#', '', abs_url('/register'))) ?></a>.<?php endif; ?></li>
+            <li><b>Créez votre compte</b> <?= compte_password_login() ? "(adresse e-mail, nom, mot de passe d'au moins 8 caractères)" : '(compte unique, sur invitation)' ?>, ou ouvrez le lien d'invitation que l'on vous a envoyé : vous rejoignez alors directement le foyer de la personne qui vous invite.<?php if ($canRegister): ?> Adresse d'inscription : <a href="<?= e(url('/register')) ?>"><?= e(preg_replace('#^https?://#', '', abs_url('/register'))) ?></a>.<?php endif; ?></li>
             <li><b>Créez votre foyer</b> si vous n'en avez pas encore (par exemple « La famille Dupont »).</li>
             <li><b>Ajoutez des recettes</b> : saisissez-en une, importez-en depuis un lien ou un texte collé, ou collez simplement une liste de vos plats habituels. <a href="#recettes">Voir la section Recettes</a>.</li>
             <li><b>Planifiez la semaine</b> : un clic sur « Générer le menu » (dès que vous avez assez de recettes), ou ajoutez les repas jour par jour. <a href="#semaine">Voir la section Semaine</a>.</li>
@@ -331,7 +331,7 @@ $note = fn(string $html): string => '<div class="gd-note">' . icon('info', 'sm')
             <h3>Et sans réseau ?</h3>
             <p>Les dernières pages consultées restent lisibles, et vos coches de courses sont conservées puis envoyées au retour du réseau. Créer ou modifier une recette demande, lui, d'être connecté.</p>
             <h3>Votre compte</h3>
-            <p>Depuis le profil, vous changez votre nom et votre mot de passe, et vous voyez les <b>appareils connectés</b> : déconnectez ceux que vous ne reconnaissez pas, ils devront redonner le mot de passe. Case « rester connecté » à la connexion : l'appareil reste identifié 30 jours ; sinon la session est temporaire.</p>
+            <p>Depuis le profil, vous changez votre nom<?= compte_password_login() ? ' et votre mot de passe' : ' (le mot de passe se change sur le compte unique)' ?>, et vous voyez les <b>appareils connectés</b> : déconnectez ceux que vous ne reconnaissez pas, ils devront redonner le mot de passe. Case « rester connecté » à la connexion : l'appareil reste identifié 30 jours ; sinon la session est temporaire.</p>
         </div>
     </div>
 </section>
@@ -361,7 +361,9 @@ $note = fn(string $html): string => '<div class="gd-note">' . icon('info', 'sm')
             ["Faut-il un compte pour utiliser Kitcho ?", "<p>Oui : le menu et les courses sont ceux de votre foyer, ils sont donc liés à un compte. Sans compte, vous pouvez seulement lire ce guide et ouvrir un <b>lien de partage</b> ou une <b>invitation</b> que l'on vous a envoyé.</p>"],
             ["Qu'est-ce qu'un « foyer » ?", "<p>C'est le groupe qui partage les mêmes recettes, le même menu et la même liste de courses : votre famille, votre colocation… Un compte peut appartenir à plusieurs foyers et passer de l'un à l'autre depuis le sélecteur en haut de l'écran.</p>"],
             ["Comment faire entrer ma famille ?", "<p>Page <b>Foyer</b> → « Inviter quelqu'un » → choisissez la durée de validité → « Créer un lien d'invitation », puis envoyez le lien. La personne l'ouvre, crée son compte ou se connecte, et rejoint le foyer. Un lien peut être désactivé à tout moment.</p>"],
-            ["J'ai oublié mon mot de passe.", "<p>Kitcho ne propose pas encore de réinitialisation par e-mail. Tant que vous êtes connecté quelque part, vous pouvez le changer depuis <b>Mon profil → Mot de passe</b>. Sinon, contactez la personne qui gère votre installation de Kitcho.</p>"],
+            ["J'ai oublié mon mot de passe.", compte_password_login()
+                ? "<p>Kitcho ne propose pas encore de réinitialisation par e-mail. Tant que vous êtes connecté quelque part, vous pouvez le changer depuis <b>Mon profil → Mot de passe</b>. Sinon, contactez la personne qui gère votre installation de Kitcho.</p>"
+                : "<p>Sur la page de connexion du compte unique, choisissez <b>Mot de passe oublié</b> : vous recevez un lien par e-mail.</p>"],
             ["Je ne reconnais pas un appareil connecté.", "<p><b>Mon profil → Appareils connectés</b> : touchez « Déconnecter » en face de l'appareil, ou « Déconnecter tous les autres ». Changez ensuite votre mot de passe par précaution.</p>"],
             ["Où sont stockées mes données ?", "<p>Sur le serveur qui héberge votre installation de Kitcho, pas chez un tiers. Le fichier de sauvegarde (Foyer → Sauvegarde et transfert) vous permet d'en garder une copie.</p>"],
         ],

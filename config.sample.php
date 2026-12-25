@@ -22,6 +22,8 @@ return [
         'issuer'        => '',          // ex. https://compte.exemple.org
         'client_id'     => '',
         'client_secret' => '',
+        // false : retire la connexion et l'inscription par mot de passe Kitcho (quand chacun est passé au compte unique).
+        'password_login' => true,
     ],
     'app' => [
         'name'              => 'Kitcho',

@@ -44,6 +44,10 @@ function ask(string $prompt): string
     return $line;
 }
 
+if (!compte_password_login()) {
+    fwrite(STDERR, "La connexion par mot de passe Kitcho est retirée : le mot de passe se change sur le service de comptes.\n");
+    exit(1);
+}
 if (compte_linked((int) $user['id'])) {
     fwrite(STDERR, "Ce compte est rattaché au compte unique : le mot de passe se change sur le service de comptes.\n");
     exit(1);

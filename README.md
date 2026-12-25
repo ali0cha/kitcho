@@ -112,6 +112,9 @@ Il faut un service de comptes compatible : OpenID Connect (code + PKCE), et les 
 1. Déclarer Kitcho auprès du service, avec l'adresse de retour `https://…/compte/callback` et de déconnexion `https://…/login`.
 2. Renseigner `compte.issuer`, `compte.client_id` et `compte.client_secret` dans `config.php` (ou les variables `COMPTE_*`).
 3. Lancer régulièrement `php bin/compte_events.php` (cron) : il applique les déconnexions, suppressions et fusions de comptes.
+4. Facultatif, quand chacun est passé au compte unique : `'password_login' => false` (ou `COMPTE_PASSWORD_LOGIN=0`) retire la
+   connexion et l'inscription par mot de passe Kitcho. Les sessions déjà ouvertes durent jusqu'à leur expiration. Les nouveaux
+   venus, invitations comprises, doivent avoir un compte sur le service de comptes. Désactiver le compte unique rétablit les formulaires.
 
 Un utilisateur rattaché n'a plus de mot de passe Kitcho. Quand son compte unique est supprimé, son compte Kitcho
 l'est aussi : ses foyers passent au plus ancien membre restant, et un foyer où il était seul est effacé.

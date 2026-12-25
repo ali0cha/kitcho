@@ -11,7 +11,7 @@ function guide_index(): void
     render('guide/index', [
         'title'     => "Guide d'utilisation",
         'loggedIn'  => (bool) $user,
-        'canRegister' => (bool) config('app.allow_registration', true),
+        'canRegister' => compte_can_register(),
         // Aperçu quand le lien est partagé (WhatsApp, réseaux sociaux…) ; image 1200×630 dans assets/.
         'meta'      => [
             'path'        => '/guide',

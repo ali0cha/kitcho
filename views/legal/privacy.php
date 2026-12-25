@@ -43,6 +43,9 @@ $host = (string) parse_url(abs_url('/'), PHP_URL_HOST);
         <thead><tr><th>Catégorie</th><th>Ce que nous conservons</th></tr></thead>
         <tbody>
             <tr><td data-l="Compte"><b>Compte</b></td><td data-l="Détail">Prénom ou nom, adresse e-mail, mot de passe (conservé sous forme chiffrée irréversible : nous ne pouvons pas le lire), dates de création et de dernière connexion, date et version des conditions acceptées.</td></tr>
+            <?php if (compte_enabled()): ?>
+            <tr><td data-l="Compte unique"><b>Compte unique</b></td><td data-l="Détail">La connexion peut passer par un service de comptes (<?= e((string) parse_url((string) config('compte.issuer'), PHP_URL_HOST)) ?>), commun aux applications qui le proposent. Il conserve votre adresse e-mail, votre nom, votre mot de passe (sous forme chiffrée irréversible), les réglages de double authentification et vos appareils connectés, et transmet à Kitcho votre identifiant, votre adresse et votre nom.</td></tr>
+            <?php endif; ?>
             <tr><td data-l="Foyer"><b>Foyer</b></td><td data-l="Détail">Nom du foyer, nombre de personnes par défaut, préférences (par exemple recettes de saison), liste des membres et leur rôle, liens d'invitation.</td></tr>
             <tr><td data-l="Contenu"><b>Contenu que vous saisissez</b></td><td data-l="Détail">Recettes (nom, ingrédients, étapes, durées, notes, adresse web d'origine), repas planifiés et leurs notes, articles ajoutés ou cochés dans la liste de courses.</td></tr>
             <tr><td data-l="Appareils"><b>Appareils connectés</b></td><td data-l="Détail">Pour chaque session ouverte : un identifiant technique, le type de navigateur ou d'appareil (« user agent »), la date de création et de dernière activité.</td></tr>

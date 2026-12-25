@@ -15,6 +15,21 @@ function compte_enabled(): bool
     return config('compte.enabled', true) && config('compte.issuer') && config('compte.client_id') && config('compte.client_secret');
 }
 
+/**
+ * La connexion par mot de passe Kitcho reste-t-elle proposée ? Le réglage « password_login » => false la retire.
+ * Sans effet tant que le compte unique n'est pas actif : on ne ferme jamais toutes les portes à la fois.
+ */
+function compte_password_login(): bool
+{
+    return !compte_enabled() || (bool) config('compte.password_login', true);
+}
+
+/** Inscription par mot de passe possible ? */
+function compte_can_register(): bool
+{
+    return config('app.allow_registration', true) && compte_password_login();
+}
+
 function compte_client(): CompteClient
 {
     static $client = null;
@@ -75,8 +90,9 @@ function compte_find_user(array $claims): ?int
         }
     }
     if (db_val('SELECT 1 FROM users WHERE email = ?', [compte_email($claims)])) {
-        throw new CompteRefus('Un compte Kitcho existe déjà avec cette adresse. Connectez-vous avec son mot de passe, '
-            . 'puis choisissez « Rattacher mon compte unique » dans « Mon profil ».');
+        throw new CompteRefus(compte_password_login()
+            ? 'Un compte Kitcho existe déjà avec cette adresse. Connectez-vous avec son mot de passe, puis choisissez « Rattacher mon compte unique » dans « Mon profil ».'
+            : 'Un compte Kitcho existe déjà avec cette adresse. Sur le compte unique, ouvrez « Mon compte », reliez cet ancien compte, puis revenez.');
     }
     return null;
 }
