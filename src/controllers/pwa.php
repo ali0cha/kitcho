@@ -63,7 +63,7 @@ function pwa_sw(): void
 const STATIC = 'kitcho-static-' + CFG.version;
 const PAGES = 'kitcho-pages';
 const MAX_PAGES = 60;
-const NEVER_CACHE = ['/login', '/register', '/logout', '/join/', '/s/', '/offline'];
+const NEVER_CACHE = ['/login', '/register', '/logout', '/join/', '/s/', '/offline', '/compte/'];
 const BYPASS = ['/shopping/state', '/recipes/export', '/household/export', '/sw.js', '/manifest.webmanifest', '/version'];
 
 self.addEventListener('install', (event) => {
@@ -98,7 +98,7 @@ self.addEventListener('fetch', (event) => {
         })));
         return;
     }
-    if (BYPASS.includes(rel) || rel.startsWith('/cal/')) return;
+    if (BYPASS.includes(rel) || rel.startsWith('/cal/') || rel.startsWith('/compte/')) return;   // /compte/ : redirections à usage unique
     if (req.mode === 'navigate') event.respondWith(pageStrategy(req, rel));
 });
 

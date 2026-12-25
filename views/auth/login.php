@@ -6,10 +6,11 @@
             <?= icon('info') ?><div class="k-banner__body">Vous êtes invité·e à rejoindre le foyer <b><?= e($invite['household_name']) ?></b>. Connectez-vous ou <a href="<?= e(url('/register')) ?>">créez un compte</a> pour accepter.</div>
         </div>
     <?php endif; ?>
+    <?php require ROOT . '/views/partials/compte_button.php'; ?>
     <form method="post" class="stack">
         <?= csrf_field() ?>
         <div class="k-field"><label class="k-label" for="email">E-mail</label>
-            <input class="k-input" id="email" type="email" name="email" value="<?= e($email) ?>" required autofocus autocomplete="username"></div>
+            <input class="k-input" id="email" type="email" name="email" value="<?= e($email) ?>" required <?= compte_enabled() ? '' : 'autofocus' ?> autocomplete="username"></div>
         <div class="k-field"><label class="k-label" for="password">Mot de passe</label>
             <input class="k-input" id="password" type="password" name="password" required autocomplete="current-password"></div>
         <label class="k-check"><input type="checkbox" name="remember" value="1" <?= $remember ? 'checked' : '' ?>>Se souvenir de moi pendant 30 jours</label>

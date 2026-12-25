@@ -27,10 +27,12 @@ function auth_login(): void
             $user = db_one('SELECT * FROM users WHERE email = ?', [$email]);
             // Vérification factice si l'utilisateur n'existe pas : même temps de réponse.
             $hash = $user['password_hash'] ?? '$2y$10$usesomesillystringforsalt.abcdefghijklmnopqrstuvwxyzABC';
-            if (password_verify($password, $hash) && $user) {
+            // Un utilisateur rattaché au compte unique n'entre plus par mot de passe.
+            if (password_verify($password, $hash) && $user && !(compte_enabled() && ($user['account_sub'] ?? null) !== null)) {
                 clear_login_failures($email);
                 if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
                     db_run('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+                    compte_sync((int) $user['id']);
                 }
                 login_user($user, $remember);
                 after_login_redirect((int) $user['id']);
@@ -85,6 +87,7 @@ function auth_register(): void
                 'password_hash' => password_hash($password, PASSWORD_DEFAULT),
                 'terms_accepted_at' => date('Y-m-d H:i:s'), 'terms_version' => LEGAL_VERSION,
             ]);
+            compte_sync($uid);
             session_begin_login($uid, true);       // un nouveau compte reste connecté 30 jours, comme avant
             unset($_SESSION['hid']);
             if (!$invite) {
@@ -106,10 +109,16 @@ function auth_register(): void
 function auth_logout(): void
 {
     require_post();
+    $central = !empty($_SESSION['central']) && compte_enabled();
     logout_user();
     session_set_cookie_params(session_cookie_options(0));   // la session « invité » du message n'a pas à durer 30 jours
     session_start();
     flash('success', 'Vous êtes déconnecté.');
+    if ($central) {
+        // Le service de comptes demande confirmation avant de fermer aussi sa session (appareil partagé).
+        header('Location: ' . compte_client()->logoutUrl(abs_url('/login')));
+        exit;
+    }
     redirect('/login');
 }
 
@@ -127,6 +136,8 @@ function auth_profile(): void
                 db_run('UPDATE users SET name = ? WHERE id = ?', [$name, $user['id']]);
                 flash('success', 'Profil mis à jour.');
             }
+        } elseif ($action === 'password' && compte_linked((int) $user['id'])) {
+            flash('error', 'Le mot de passe se change sur votre compte unique.');
         } elseif ($action === 'password') {
             $row = db_one('SELECT password_hash FROM users WHERE id = ?', [$user['id']]);
             $new = (string) ($_POST['new_password'] ?? '');
@@ -139,6 +150,7 @@ function auth_profile(): void
             } else {
                 db_run('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $user['id']]);
                 session_regenerate_id(true);
+                compte_sync((int) $user['id']);
                 flash('success', 'Mot de passe modifié.');
             }
         } elseif ($action === 'device_revoke') {
@@ -153,7 +165,7 @@ function auth_profile(): void
     $row = db_one('SELECT name, email, created_at FROM users WHERE id = ?', [$user['id']]);
     render('auth/profile', [
         'title' => 'Mon profil', 'profile' => $row, 'households' => user_households((int) $user['id']),
-        'devices' => user_devices((int) $user['id']),
+        'devices' => user_devices((int) $user['id']), 'linked' => compte_linked((int) $user['id']),
     ]);
 }
 

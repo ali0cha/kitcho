@@ -44,6 +44,11 @@ function ask(string $prompt): string
     return $line;
 }
 
+if (compte_linked((int) $user['id'])) {
+    fwrite(STDERR, "Ce compte est rattaché au compte unique : le mot de passe se change sur le service de comptes.\n");
+    exit(1);
+}
+
 $password = ask('Nouveau mot de passe : ');
 if ($err = valid_password($password)) {
     fwrite(STDERR, "$err\n");
@@ -54,5 +59,6 @@ if ($password !== ask('Confirmez : ')) {
     exit(1);
 }
 db_run('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+compte_sync((int) $user['id']);
 db_run('DELETE FROM login_attempts WHERE email = ?', [$email]);   // lève un éventuel blocage anti brute-force
 echo "Mot de passe de {$user['name']} ($email) modifié.\n";

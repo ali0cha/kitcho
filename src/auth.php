@@ -207,7 +207,10 @@ function session_keepalive(): void
     $uid = (int) $_SESSION['uid'];
     $token = $_SESSION['device'] ?? null;
     $due = $now - (int) ($_SESSION['seen'] ?? 0) > 60;     // au plus une écriture par minute
-    if (!is_string($token) || $token === '') {
+    if ((!is_string($token) || $token === '') && compte_linked($uid)) {
+        unset($_SESSION['uid'], $_SESSION['hid'], $_SESSION['device']);   // rattaché : cette ancienne session ne vaut plus
+        return;
+    } elseif (!is_string($token) || $token === '') {
         device_register($uid, !empty($_SESSION['remember']));      // session ouverte avant la liste des appareils
     } elseif (!db_val('SELECT 1 FROM user_sessions WHERE token = ? AND user_id = ?', [$token, $uid])) {
         unset($_SESSION['uid'], $_SESSION['hid'], $_SESSION['device']);

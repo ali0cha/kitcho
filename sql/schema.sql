@@ -11,8 +11,10 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at DATETIME NULL,
     terms_accepted_at DATETIME NULL,
     terms_version VARCHAR(10) NULL,
+    account_sub   CHAR(36) NULL,                     -- compte unique rattaché (facultatif)
     PRIMARY KEY (id),
-    UNIQUE KEY uq_users_email (email)
+    UNIQUE KEY uq_users_email (email),
+    UNIQUE KEY account_sub (account_sub)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS households (
@@ -204,8 +206,16 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     remember     TINYINT(1) NOT NULL DEFAULT 1,
     created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     last_seen_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    compte_sid CHAR(32) NULL,                        -- session du compte unique
     PRIMARY KEY (id),
     UNIQUE KEY uq_usess_token (token),
     KEY idx_usess_user (user_id, last_seen_at),
     CONSTRAINT fk_usess_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Compte unique : position atteinte dans les événements du service de comptes.
+CREATE TABLE IF NOT EXISTS compte_state (
+    k VARCHAR(20) NOT NULL,
+    v BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (k)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -103,6 +103,19 @@ Prérequis : PHP ≥ 8.1 avec `pdo_mysql` et `mbstring` ; Apache avec `mod_rewri
 | `app.debug` | affiche les erreurs détaillées (laisser à `false` en production) |
 | `app.timezone` | fuseau horaire (défaut `Europe/Brussels`) |
 
+## Compte unique (facultatif)
+
+Kitcho peut proposer « Continuer avec mon compte » à côté de la connexion par mot de passe. Sans réglage, rien ne change.
+Il faut un service de comptes compatible : OpenID Connect (code + PKCE), et les adresses `/api/evenements`,
+`/api/relier` et `/api/ancien-compte` utilisées par `src/compte_client.php`.
+
+1. Déclarer Kitcho auprès du service, avec l'adresse de retour `https://…/compte/callback` et de déconnexion `https://…/login`.
+2. Renseigner `compte.issuer`, `compte.client_id` et `compte.client_secret` dans `config.php` (ou les variables `COMPTE_*`).
+3. Lancer régulièrement `php bin/compte_events.php` (cron) : il applique les déconnexions, suppressions et fusions de comptes.
+
+Un utilisateur rattaché n'a plus de mot de passe Kitcho. Quand son compte unique est supprimé, son compte Kitcho
+l'est aussi : ses foyers passent au plus ancien membre restant, et un foyer où il était seul est effacé.
+
 ## Importer les recettes de votre fichier Excel
 
 `seed/recipes.json` a été généré depuis `Menu.xlsx` : les libellés de la feuille « Feuille 1 » ont été regroupés par plat (variantes d'orthographe fusionnées : « bolo », « pâtes bolognaise », « pates bolo » → *Pâtes bolognaise*), avec leur nombre d'occurrences, et les liens de la feuille « Recettes » ont été ajoutés. Les plats cuisinés au moins 4 fois sont marqués favoris.
@@ -130,11 +143,11 @@ index.php            contrôleur frontal + table des routes
 install.php          installeur (à supprimer après usage)
 src/                 noyau : db, auth, dates, ingrédients et courses, générateur (planner, diversity),
                      saisons (seasons), étapes (steps), import par lien (recipe_import), schéma auto (schema)
-src/controllers/     un fichier par domaine : auth, households, recipes, planning, shopping, onboarding, pwa
+src/controllers/     un fichier par domaine : auth, households, recipes, planning, shopping, onboarding, pwa, compte
 views/               gabarits PHP (+ views/partials)
 assets/              kitcho.css (design system), style.css, app.js (interactions), scale.js (quantités par personne)
 sql/schema.sql       schéma (les colonnes ajoutées plus tard sont migrées par src/schema.php)
-bin/                 migrate, import_recipes (+ seed/recipes.json), enrich_recipes, season_report, reset_password, check_deploy
+bin/                 migrate, compte_events, import_recipes (+ seed/recipes.json), enrich_recipes, season_report, reset_password, check_deploy
 docker/, truenas/    image Docker et fichiers d'installation TrueNAS
 ```
 

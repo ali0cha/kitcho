@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/src/bootstrap.php';
-foreach (['auth', 'households', 'recipes', 'planning', 'shopping', 'pwa', 'onboarding', 'backup', 'guide', 'legal'] as $c) {
+foreach (['auth', 'households', 'recipes', 'planning', 'shopping', 'pwa', 'onboarding', 'backup', 'guide', 'legal', 'compte'] as $c) {
     require SRC . '/controllers/' . $c . '.php';
 }
 
@@ -20,6 +20,10 @@ $routes = [
     ['GET|POST', '#^/register$#',                 'auth_register'],
     ['POST',     '#^/logout$#',                   'auth_logout'],
     ['GET|POST', '#^/profile$#',                  'auth_profile'],
+    ['GET',      '#^/compte/login$#',             'compte_login'],
+    ['GET',      '#^/compte/callback$#',          'compte_callback'],
+    ['GET|POST', '#^/compte/new$#',               'compte_new'],
+    ['POST',     '#^/compte/link$#',              'compte_link'],
     ['GET|POST', '#^/join/([0-9a-f]{40})$#',      'invite_join'],
 
     ['GET',  '#^/households$#',                   'hh_index'],

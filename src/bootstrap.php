@@ -25,6 +25,12 @@ if (is_file($configFile)) {
             'timezone'           => getenv('TZ') ?: 'Europe/Brussels',
             'session_path'       => getenv('SESSION_PATH') ?: null,
         ],
+        'compte' => [
+            'enabled'       => $bool('COMPTE_ENABLED', true),
+            'issuer'        => getenv('COMPTE_ISSUER') ?: '',
+            'client_id'     => getenv('COMPTE_CLIENT_ID') ?: '',
+            'client_secret' => getenv('COMPTE_CLIENT_SECRET') ?: '',
+        ],
     ];
 } else {
     if (PHP_SAPI === 'cli') {
@@ -44,6 +50,7 @@ require SRC . '/helpers.php';
 require SRC . '/db.php';
 require SRC . '/dates.php';
 require SRC . '/auth.php';
+require SRC . '/compte.php';
 require SRC . '/ingredients.php';
 require SRC . '/seasons.php';
 require SRC . '/diversity.php';
