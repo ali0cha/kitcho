@@ -7,6 +7,9 @@ function home_index(): void
     if (current_user()) {
         redirect('/week');
     }
+    if (compte_auto_due()) {
+        redirect('/compte/login?silent=1');   // déjà connecté au compte unique
+    }
     render('landing', [], false);
 }
 
@@ -14,6 +17,9 @@ function auth_login(): void
 {
     if (current_user()) {
         redirect('/week');
+    }
+    if (!is_post() && compte_auto_due()) {
+        redirect('/compte/login?silent=1');
     }
     $email = '';
     $remember = !is_post() || input_str('remember') === '1';
@@ -114,6 +120,10 @@ function auth_logout(): void
     require_post();
     $central = !empty($_SESSION['central']) && compte_enabled();
     logout_user();
+    // Sans cela, la page de connexion reconnecterait aussitôt.
+    if (compte_enabled() && compte_hint() !== '') {
+        compte_no_auto(compte_hint());
+    }
     session_set_cookie_params(session_cookie_options(0));   // la session « invité » du message n'a pas à durer 30 jours
     session_start();
     flash('success', 'Vous êtes déconnecté.');

@@ -23,7 +23,7 @@
             <a class="k-btn k-btn--secondary k-btn--block" href="<?= e(url('/login')) ?>">J'ai déjà un compte</a>
         </div>
         <?php else: ?>
-        <p class="k-muted">Connectez-vous avec votre compte unique pour rejoindre le foyer. Pas encore de compte ? Demandez-en un à la personne qui gère cette installation de Kitcho.</p>
+        <p class="k-muted">Connectez-vous avec votre compte unique pour rejoindre le foyer. Pas encore de compte ? <a href="<?= e(compte_waitlist_url()) ?>">Demandez un accès</a>, puis rouvrez ce lien d'invitation.</p>
         <a class="k-btn k-btn--primary k-btn--block" href="<?= e(url('/login')) ?>">Se connecter</a>
         <?php endif; ?>
     <?php endif; ?>

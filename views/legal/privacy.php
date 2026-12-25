@@ -82,6 +82,9 @@ $host = (string) parse_url(abs_url('/'), PHP_URL_HOST);
     <ul>
         <li><b>menu_sid</b> : cookie de session, qui vous garde connecté.</li>
         <li><b>kitcho_rm</b> : cookie qui indique que la session doit être conservée (« rester connecté », 30 jours au maximum).</li>
+<?php if (compte_enabled()): ?>
+        <li><b>compte_vu</b> et <b>kitcho_essai</b> : déposés respectivement par le compte unique et par Kitcho, ils servent à vous faire entrer sans clic quand vous êtes déjà connecté à votre compte, et à ne pas vous reconnecter après une déconnexion. Ils ne donnent accès à rien à eux seuls.</li>
+<?php endif; ?>
         <li><b>Stockage local de votre navigateur</b> : préférences d'affichage (thème, masquer les articles cochés, écran allumé pendant les courses) et, pour le mode hors-ligne, un cache de l'application et les coches de courses pas encore envoyées. Ces éléments restent sur votre appareil.</li>
     </ul>
     <p>Aucun cookie publicitaire, de mesure d'audience ou de réseau social n'est déposé. Vous pouvez supprimer ces éléments depuis les réglages de votre navigateur ; vous serez alors déconnecté.</p>

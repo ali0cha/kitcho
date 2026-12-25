@@ -65,7 +65,8 @@ $desc = 'Planifiez vos repas de la semaine en un clic, obtenez la liste de cours
             <li><?= icon('check', 'sm') ?>Sans pistage</li>
             <li><?= icon('check', 'sm') ?>Sans abonnement</li>
         </ul>
-        <?php if (!$canRegister): ?><p class="k-help">L'inscription se fait sur invitation.<?= compte_password_login() ? ' Vous avez reçu un lien ? Ouvrez-le pour rejoindre un foyer.' : '' ?></p><?php endif; ?>
+        <?php if (!$canRegister): ?><p class="k-help">L'inscription se fait sur invitation.<?= compte_password_login() ? ' Vous avez reçu un lien ? Ouvrez-le pour rejoindre un foyer.' : '' ?>
+            <?php if (!compte_password_login()): ?><a href="<?= e(compte_waitlist_url()) ?>">Demander un accès</a><?php endif; ?></p><?php endif; ?>
     </div>
 
     <!-- Maquette vivante de la liste de courses (décorative) -->

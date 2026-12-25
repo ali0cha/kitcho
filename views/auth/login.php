@@ -22,7 +22,7 @@
         <p class="k-help">Pas encore de compte ? <a href="<?= e(url('/register')) ?>">Créer un compte</a></p>
     <?php endif; ?>
     <?php else: ?>
-    <p class="k-help center">Pas encore de compte unique ? Demandez-en un à la personne qui gère cette installation de Kitcho.</p>
+    <p class="k-help center">Pas encore de compte ? <a href="<?= e(compte_waitlist_url()) ?>">Demander un accès</a></p>
     <?php endif; ?>
     <p class="k-help"><a href="<?= e(url('/guide')) ?>">Guide d'utilisation</a> : comment fonctionne Kitcho, avant même de vous inscrire.</p>
 </section>
