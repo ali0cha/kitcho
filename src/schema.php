@@ -15,6 +15,8 @@ const SCHEMA_COLUMNS = [
     ['households', 'seasonal_pref', 'TINYINT(1) NOT NULL DEFAULT 1'],
     ['users', 'terms_accepted_at', 'DATETIME NULL'],
     ['users', 'terms_version', 'VARCHAR(10) NULL'],
+    ['users', 'account_sub', 'CHAR(36) NULL UNIQUE'],
+    ['user_sessions', 'compte_sid', 'CHAR(32) NULL'],
 ];
 
 /** Applique sql/schema.sql (idempotent) puis ajoute les colonnes manquantes. Retourne le nombre d'instructions exécutées. */

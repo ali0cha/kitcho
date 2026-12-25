@@ -15,6 +15,14 @@ return [
         'contact_email' => '',
         'address'       => '',          // Facultatif : adresse postale de l'éditeur, affichée telle quelle.
     ],
+    // Facultatif : connexion par un compte unique (serveur OpenID Connect qui fournit aussi la liste des
+    // événements, voir README). Laissez vide pour ne rien changer. 'enabled' => false coupe temporairement.
+    'compte' => [
+        'enabled'       => true,
+        'issuer'        => '',          // ex. https://compte.exemple.org
+        'client_id'     => '',
+        'client_secret' => '',
+    ],
     'app' => [
         'name'              => 'Kitcho',
         // Inscription ouverte à tous ? Sinon, seules les invitations permettent de créer un compte.

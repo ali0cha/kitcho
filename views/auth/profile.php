@@ -16,6 +16,13 @@
             <button class="k-btn k-btn--secondary">Enregistrer</button>
         </form>
     </section>
+    <?php if ($linked): ?>
+    <section class="k-card k-card--pad" id="compte">
+        <h2>Compte unique</h2>
+        <p class="k-help">Ce compte est rattaché : le mot de passe et la sécurité se gèrent sur le compte unique.</p>
+        <p><a class="k-btn k-btn--secondary" href="<?= e(rtrim((string) config('compte.issuer'), '/') . '/compte') ?>">Gérer mon compte unique</a></p>
+    </section>
+    <?php else: ?>
     <section class="k-card k-card--pad">
         <h2>Mot de passe</h2>
         <form method="post" class="stack">
@@ -26,7 +33,18 @@
             <button class="k-btn k-btn--secondary">Changer le mot de passe</button>
         </form>
     </section>
+    <?php endif; ?>
 </div>
+<?php if (compte_enabled() && !$linked): ?>
+<section class="k-card k-card--pad" id="compte">
+    <h2>Compte unique</h2>
+    <p class="k-help">Rattachez ce compte pour vous connecter avec votre compte unique. Son mot de passe Kitcho ne servira plus.</p>
+    <form method="post" action="<?= e(url('/compte/link')) ?>">
+        <?= csrf_field() ?>
+        <button class="k-btn k-btn--secondary">Rattacher mon compte unique</button>
+    </form>
+</section>
+<?php endif; ?>
 <div class="grid-2">
 <section class="k-card k-card--pad" id="apparence">
     <h2>Apparence</h2>

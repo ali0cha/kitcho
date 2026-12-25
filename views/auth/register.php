@@ -6,6 +6,7 @@
             <?= icon('home') ?><div class="k-banner__body">Après l'inscription, vous rejoindrez automatiquement le foyer <b><?= e($invite['household_name']) ?></b>.</div>
         </div>
     <?php endif; ?>
+    <?php require ROOT . '/views/partials/compte_button.php'; ?>
     <form method="post" class="stack">
         <?= csrf_field() ?>
         <div class="k-field"><label class="k-label" for="name">Prénom / nom</label>

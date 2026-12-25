@@ -20,6 +20,10 @@ services:
       ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
       APP_DEBUG: ${APP_DEBUG:-false}
       TZ: ${TZ:-Europe/Brussels}
+      # Facultatif : connexion par un compte unique (voir README)
+      COMPTE_ISSUER: ${COMPTE_ISSUER:-}
+      COMPTE_CLIENT_ID: ${COMPTE_CLIENT_ID:-}
+      COMPTE_CLIENT_SECRET: ${COMPTE_CLIENT_SECRET:-}
     volumes:
       # Fichier d'import de recettes (non inclus dans l'image) : php bin/import_recipes.php <foyer>
       - ./seed:/var/www/html/seed:ro
