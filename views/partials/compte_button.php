@@ -3,5 +3,5 @@
         <button class="k-btn k-btn--secondary k-btn--block">Continuer avec mon compte</button>
         <label class="k-check"><input type="checkbox" name="remember" value="1" checked>Se souvenir de moi pendant 30 jours</label>
     </form>
-    <p class="k-help center">ou avec un mot de passe Kitcho :</p>
+    <?php if (compte_password_login()): ?><p class="k-help center">ou avec un mot de passe Kitcho :</p><?php endif; ?>
 <?php endif; ?>

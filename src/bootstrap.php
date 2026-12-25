@@ -27,6 +27,7 @@ if (is_file($configFile)) {
         ],
         'compte' => [
             'enabled'       => $bool('COMPTE_ENABLED', true),
+            'password_login' => $bool('COMPTE_PASSWORD_LOGIN', true),
             'issuer'        => getenv('COMPTE_ISSUER') ?: '',
             'client_id'     => getenv('COMPTE_CLIENT_ID') ?: '',
             'client_secret' => getenv('COMPTE_CLIENT_SECRET') ?: '',

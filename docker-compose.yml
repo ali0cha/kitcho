@@ -24,6 +24,7 @@ services:
       COMPTE_ISSUER: ${COMPTE_ISSUER:-}
       COMPTE_CLIENT_ID: ${COMPTE_CLIENT_ID:-}
       COMPTE_CLIENT_SECRET: ${COMPTE_CLIENT_SECRET:-}
+      COMPTE_PASSWORD_LOGIN: ${COMPTE_PASSWORD_LOGIN:-1}
     volumes:
       # Fichier d'import de recettes (non inclus dans l'image) : php bin/import_recipes.php <foyer>
       - ./seed:/var/www/html/seed:ro

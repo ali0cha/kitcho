@@ -1,6 +1,6 @@
 <?php
 $app = (string) config('app.name', 'Kitcho');
-$canRegister = (bool) config('app.allow_registration', true);
+$canRegister = compte_can_register();
 $cta = $canRegister ? ['Créer mon compte', url('/register')] : ['Se connecter', url('/login')];
 $title = $app . ' — menus de la semaine et liste de courses partagée';
 $desc = 'Planifiez vos repas de la semaine en un clic, obtenez la liste de courses automatiquement et partagez-la avec toute la famille. À cocher dans les rayons, même sans réseau.';
@@ -65,7 +65,7 @@ $desc = 'Planifiez vos repas de la semaine en un clic, obtenez la liste de cours
             <li><?= icon('check', 'sm') ?>Sans pistage</li>
             <li><?= icon('check', 'sm') ?>Sans abonnement</li>
         </ul>
-        <?php if (!$canRegister): ?><p class="k-help">L'inscription se fait sur invitation. Vous avez reçu un lien ? Ouvrez-le pour rejoindre un foyer.</p><?php endif; ?>
+        <?php if (!$canRegister): ?><p class="k-help">L'inscription se fait sur invitation.<?= compte_password_login() ? ' Vous avez reçu un lien ? Ouvrez-le pour rejoindre un foyer.' : '' ?></p><?php endif; ?>
     </div>
 
     <!-- Maquette vivante de la liste de courses (décorative) -->

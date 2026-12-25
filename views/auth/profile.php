@@ -22,7 +22,7 @@
         <p class="k-help">Ce compte est rattaché : le mot de passe et la sécurité se gèrent sur le compte unique.</p>
         <p><a class="k-btn k-btn--secondary" href="<?= e(rtrim((string) config('compte.issuer'), '/') . '/compte') ?>">Gérer mon compte unique</a></p>
     </section>
-    <?php else: ?>
+    <?php elseif (compte_password_login()): ?>
     <section class="k-card k-card--pad">
         <h2>Mot de passe</h2>
         <form method="post" class="stack">

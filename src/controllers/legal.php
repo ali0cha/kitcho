@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Pages juridiques publiques (visibles sans compte) : déclaration de confidentialité et conditions d'utilisation.
  * LEGAL_VERSION change à chaque modification de fond des textes ; elle est mémorisée à l'inscription.
  */
-const LEGAL_VERSION = '2026-12-08';
+const LEGAL_VERSION = '2026-12-25';
 
 /** Contact de l'éditeur : adresse e-mail configurée (config « legal.contact_email »), sinon le site de l'éditeur. */
 function legal_contact(): string

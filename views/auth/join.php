@@ -16,10 +16,15 @@
         <p class="k-muted">Connecté en tant que <?= e($user['name']) ?>.</p>
         <form method="post"><?= csrf_field() ?><button class="k-btn k-btn--primary k-btn--block">Rejoindre ce foyer</button></form>
     <?php else: ?>
+        <?php if (compte_password_login()): ?>
         <p class="k-muted">Créez un compte ou connectez-vous pour rejoindre le foyer.</p>
         <div class="stack">
             <a class="k-btn k-btn--primary k-btn--block" href="<?= e(url('/register')) ?>">Créer un compte</a>
             <a class="k-btn k-btn--secondary k-btn--block" href="<?= e(url('/login')) ?>">J'ai déjà un compte</a>
         </div>
+        <?php else: ?>
+        <p class="k-muted">Connectez-vous avec votre compte unique pour rejoindre le foyer. Pas encore de compte ? Demandez-en un à la personne qui gère cette installation de Kitcho.</p>
+        <a class="k-btn k-btn--primary k-btn--block" href="<?= e(url('/login')) ?>">Se connecter</a>
+        <?php endif; ?>
     <?php endif; ?>
 </section>
